@@ -47,6 +47,15 @@ export default function App() {
         </div>
       )}
 
+      <div className="flex gap-2 mb-3">
+        <button
+          onClick={() => browser.runtime.openOptionsPage()}
+          className="flex-1 text-xs py-1.5 text-zinc-400 hover:text-zinc-200 bg-zinc-800 hover:bg-zinc-700 rounded-md transition-colors"
+        >
+          规则管理
+        </button>
+      </div>
+
       {stats.length > 0 ? (
         <>
           <div className="text-xs text-zinc-400 mb-2">今日浏览</div>

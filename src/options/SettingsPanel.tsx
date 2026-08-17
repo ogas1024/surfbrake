@@ -1,0 +1,108 @@
+import type { Settings } from '../shared/types'
+
+interface Props {
+  settings: Settings
+  onSave: (settings: Settings) => void
+}
+
+export default function SettingsPanel({ settings, onSave }: Props) {
+  function update(partial: Partial<Settings>) {
+    onSave({ ...settings, ...partial })
+  }
+
+  function updateSlogan(index: number, value: string) {
+    const slogans = [...settings.slogans] as [string, string, string]
+    slogans[index] = value
+    onSave({ ...settings, slogans })
+  }
+
+  const sloganLabels = ['第一轮：待办提醒', '第二轮：机会成本', '第三轮：意图确认']
+
+  return (
+    <div>
+      <h2 className="text-lg font-semibold text-zinc-100 mb-4">设置</h2>
+
+      <div className="space-y-5">
+        <div className="grid grid-cols-2 gap-4">
+          <div>
+            <label className="block text-xs text-zinc-400 mb-1">自然日重置时间</label>
+            <div className="flex items-center gap-2">
+              <input
+                type="number"
+                value={settings.dayResetHour}
+                onChange={(e) => update({ dayResetHour: Math.max(0, Math.min(23, parseInt(e.target.value) || 0)) })}
+                min={0}
+                max={23}
+                className="w-20 bg-zinc-900 border border-zinc-700 rounded-md px-3 py-2 text-sm text-zinc-100 focus:outline-none focus:border-indigo-500"
+              />
+              <span className="text-sm text-zinc-500">点</span>
+            </div>
+            <p className="text-xs text-zinc-600 mt-1">每日预算在此时刻重置</p>
+          </div>
+
+          <div>
+            <label className="block text-xs text-zinc-400 mb-1">空闲判定阈值</label>
+            <div className="flex items-center gap-2">
+              <input
+                type="number"
+                value={settings.idleThresholdSeconds}
+                onChange={(e) => update({ idleThresholdSeconds: Math.max(10, parseInt(e.target.value) || 60) })}
+                min={10}
+                className="w-20 bg-zinc-900 border border-zinc-700 rounded-md px-3 py-2 text-sm text-zinc-100 focus:outline-none focus:border-indigo-500"
+              />
+              <span className="text-sm text-zinc-500">秒</span>
+            </div>
+            <p className="text-xs text-zinc-600 mt-1">无操作超过此时长暂停计时</p>
+          </div>
+
+          <div>
+            <label className="block text-xs text-zinc-400 mb-1">软摩擦冷却期</label>
+            <div className="flex items-center gap-2">
+              <input
+                type="number"
+                value={settings.softCooldownMinutes}
+                onChange={(e) => update({ softCooldownMinutes: Math.max(1, parseInt(e.target.value) || 1) })}
+                min={1}
+                className="w-20 bg-zinc-900 border border-zinc-700 rounded-md px-3 py-2 text-sm text-zinc-100 focus:outline-none focus:border-indigo-500"
+              />
+              <span className="text-sm text-zinc-500">分钟</span>
+            </div>
+            <p className="text-xs text-zinc-600 mt-1">同一站点不重复弹出呼吸引导</p>
+          </div>
+
+          <div>
+            <label className="block text-xs text-zinc-400 mb-1">放行时长</label>
+            <div className="flex items-center gap-2">
+              <input
+                type="number"
+                value={settings.passMinutes}
+                onChange={(e) => update({ passMinutes: Math.max(1, parseInt(e.target.value) || 1) })}
+                min={1}
+                className="w-20 bg-zinc-900 border border-zinc-700 rounded-md px-3 py-2 text-sm text-zinc-100 focus:outline-none focus:border-indigo-500"
+              />
+              <span className="text-sm text-zinc-500">分钟</span>
+            </div>
+            <p className="text-xs text-zinc-600 mt-1">通过硬门槛后的可用时间</p>
+          </div>
+        </div>
+
+        <div>
+          <h3 className="text-sm font-medium text-zinc-300 mb-3">硬门槛标语</h3>
+          <div className="space-y-3">
+            {sloganLabels.map((label, i) => (
+              <div key={i}>
+                <label className="block text-xs text-zinc-500 mb-1">{label}</label>
+                <textarea
+                  value={settings.slogans[i]}
+                  onChange={(e) => updateSlogan(i, e.target.value)}
+                  rows={2}
+                  className="w-full bg-zinc-900 border border-zinc-700 rounded-md px-3 py-2 text-sm text-zinc-100 placeholder-zinc-500 focus:outline-none focus:border-indigo-500 resize-none"
+                />
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+    </div>
+  )
+}
