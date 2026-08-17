@@ -7,9 +7,10 @@ interface Props {
   groups: Group[]
   rules: SiteRule[]
   onSave: (groups: Group[]) => void
+  onSaveRules: (rules: SiteRule[]) => void
 }
 
-export default function GroupManager({ groups, rules, onSave }: Props) {
+export default function GroupManager({ groups, rules, onSave, onSaveRules }: Props) {
   const [editingId, setEditingId] = useState<string | null>(null)
   const [name, setName] = useState('')
   const [budget, setBudget] = useState(30)
@@ -47,6 +48,7 @@ export default function GroupManager({ groups, rules, onSave }: Props) {
     const count = ruleCount(id)
     if (count > 0 && !confirm(`该分组下有 ${count} 条规则，删除后这些规则将不再归属任何分组。确定删除？`)) return
     onSave(groups.filter((g) => g.id !== id))
+    onSaveRules(rules.map((r) => r.groupId === id ? { ...r, groupId: null } : r))
   }
 
   return (
