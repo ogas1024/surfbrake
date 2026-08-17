@@ -83,29 +83,29 @@ export default function Records({ settings, rules, groups, onSaveRules, onNaviga
             placeholder="搜索站点..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="text-sm bg-zinc-800 border border-zinc-700 rounded-md px-3 py-1.5 text-zinc-200 placeholder-zinc-500 w-40 focus:outline-none focus:border-indigo-500"
+            className="text-sm bg-white border border-gray-200 rounded-lg px-3 py-1.5 text-gray-900 placeholder-gray-300 w-40 focus:outline-none focus:border-blue-500"
           />
           <input
             type="date"
             value={date}
             onChange={(e) => setDate(e.target.value)}
-            className="text-sm bg-zinc-800 border border-zinc-700 rounded-md px-3 py-1.5 text-zinc-200 focus:outline-none focus:border-indigo-500"
+            className="text-sm bg-white border border-gray-200 rounded-lg px-3 py-1.5 text-gray-900 focus:outline-none focus:border-blue-500"
           />
         </div>
       </div>
 
       {addingHost && (
-        <div className="bg-zinc-800 rounded-lg p-4 mb-4 border border-indigo-500/30">
-          <div className="text-sm text-zinc-200 mb-3">
-            将 <span className="font-mono text-indigo-400">{addingHost}</span> 加入规则
+        <div className="bg-white rounded-xl p-4 mb-4 border border-blue-200">
+          <div className="text-sm text-gray-700 mb-3">
+            将 <span className="font-mono text-blue-600">{addingHost}</span> 加入规则
           </div>
           <div className="flex items-center gap-4 flex-wrap">
             <div className="flex items-center gap-2">
-              <label className="text-xs text-zinc-400">分组</label>
+              <label className="text-xs text-gray-500">分组</label>
               <select
                 value={addGroupId ?? ''}
                 onChange={(e) => setAddGroupId(e.target.value || null)}
-                className="text-sm bg-zinc-900 border border-zinc-700 rounded-md px-2 py-1 text-zinc-200 focus:outline-none focus:border-indigo-500"
+                className="text-sm bg-white border border-gray-200 rounded-lg px-2 py-1 text-gray-700 focus:outline-none focus:border-blue-500"
               >
                 <option value="">无</option>
                 {groups.map((g) => (
@@ -118,9 +118,9 @@ export default function Records({ settings, rules, groups, onSaveRules, onNaviga
                 type="checkbox"
                 checked={addBudget}
                 onChange={(e) => setAddBudget(e.target.checked)}
-                className="rounded border-zinc-600 bg-zinc-900 text-indigo-600"
+                className="rounded border-gray-300 text-blue-600 focus:ring-blue-500"
               />
-              <span className="text-xs text-zinc-400">独立预算</span>
+              <span className="text-xs text-gray-500">独立预算</span>
             </label>
             {addBudget && (
               <div className="flex items-center gap-1">
@@ -129,62 +129,62 @@ export default function Records({ settings, rules, groups, onSaveRules, onNaviga
                   value={addBudgetMinutes}
                   onChange={(e) => setAddBudgetMinutes(Math.max(1, parseInt(e.target.value) || 1))}
                   min={1}
-                  className="w-16 text-sm bg-zinc-900 border border-zinc-700 rounded-md px-2 py-1 text-zinc-200 focus:outline-none focus:border-indigo-500"
+                  className="w-16 text-sm bg-white border border-gray-200 rounded-lg px-2 py-1 text-gray-900 focus:outline-none focus:border-blue-500"
                 />
-                <span className="text-xs text-zinc-500">分钟</span>
+                <span className="text-xs text-gray-400">分钟</span>
               </div>
             )}
             <div className="flex gap-2 ml-auto">
-              <button onClick={confirmQuickAdd} className="text-xs px-3 py-1.5 bg-indigo-600 hover:bg-indigo-500 text-white rounded-md transition-colors">
+              <button onClick={confirmQuickAdd} className="text-xs px-3 py-1.5 bg-gray-900 hover:bg-gray-800 text-white rounded-lg transition-colors">
                 添加
               </button>
-              <button onClick={() => setAddingHost(null)} className="text-xs px-3 py-1.5 bg-zinc-700 hover:bg-zinc-600 text-zinc-300 rounded-md transition-colors">
+              <button onClick={() => setAddingHost(null)} className="text-xs px-3 py-1.5 bg-white border border-gray-200 hover:bg-gray-50 text-gray-600 rounded-lg transition-colors">
                 取消
               </button>
             </div>
           </div>
           {groups.length === 0 && (
-            <div className="text-xs text-zinc-500 mt-2">
+            <div className="text-xs text-gray-400 mt-2">
               还没有分组，
-              <button onClick={() => onNavigate('groups')} className="text-indigo-400 hover:text-indigo-300">去创建</button>
+              <button onClick={() => onNavigate('groups')} className="text-blue-600 hover:text-blue-700">去创建</button>
             </div>
           )}
         </div>
       )}
 
-      <div className="bg-zinc-900/50 rounded-lg border border-zinc-800/50 overflow-hidden">
-        <div className="flex items-center justify-between px-4 py-3 border-b border-zinc-800/50">
-          <span className="text-sm text-zinc-400">
+      <div className="bg-white rounded-xl border border-gray-200 overflow-hidden">
+        <div className="flex items-center justify-between px-4 py-3 border-b border-gray-100">
+          <span className="text-sm text-gray-500">
             {isToday ? '今日' : date} · {filtered.length} 个站点
           </span>
-          <span className="text-sm text-zinc-400">总计 {formatDuration(totalSeconds)}</span>
+          <span className="text-sm text-gray-500">总计 {formatDuration(totalSeconds)}</span>
         </div>
 
         {filtered.length > 0 ? (
-          <div className="divide-y divide-zinc-800/30">
+          <div className="divide-y divide-gray-50">
             {filtered.map((site, i) => {
               const managed = hasRule(site.host)
               return (
-                <div key={site.host} className="flex items-center gap-4 px-4 py-2.5 hover:bg-zinc-800/30 transition-colors group">
-                  <span className="text-xs text-zinc-600 w-6 text-right tabular-nums">{i + 1}</span>
-                  <span className="text-sm text-zinc-200 w-44 truncate shrink-0">{site.host}</span>
-                  {managed && <span className="text-[10px] text-indigo-400/60 bg-indigo-500/10 px-1.5 py-0.5 rounded shrink-0">已管控</span>}
-                  <div className="flex-1 h-4 bg-zinc-800/50 rounded overflow-hidden">
+                <div key={site.host} className="flex items-center gap-4 px-4 py-2.5 hover:bg-gray-50 transition-colors group">
+                  <span className="text-xs text-gray-300 w-6 text-right tabular-nums">{i + 1}</span>
+                  <span className="text-sm text-gray-700 w-44 truncate shrink-0">{site.host}</span>
+                  {managed && <span className="text-[10px] text-blue-600 bg-blue-50 px-1.5 py-0.5 rounded shrink-0">已管控</span>}
+                  <div className="flex-1 h-4 bg-gray-100 rounded overflow-hidden">
                     <div
-                      className="h-full bg-indigo-500/40 rounded transition-all"
+                      className="h-full bg-blue-400/50 rounded transition-all"
                       style={{ width: `${(site.seconds / maxSeconds) * 100}%` }}
                     />
                   </div>
-                  <span className="text-xs text-zinc-400 font-mono tabular-nums w-20 text-right shrink-0">
+                  <span className="text-xs text-gray-400 font-mono tabular-nums w-20 text-right shrink-0">
                     {formatDuration(site.seconds)}
                   </span>
-                  <span className="text-xs text-zinc-600 w-10 text-right tabular-nums">
+                  <span className="text-xs text-gray-300 w-10 text-right tabular-nums">
                     {totalSeconds > 0 ? `${Math.round((site.seconds / totalSeconds) * 100)}%` : ''}
                   </span>
                   {!managed && (
                     <button
                       onClick={() => startQuickAdd(site.host)}
-                      className="text-xs text-indigo-400 hover:text-indigo-300 opacity-0 group-hover:opacity-100 transition-all shrink-0"
+                      className="text-xs text-blue-600 hover:text-blue-700 opacity-0 group-hover:opacity-100 transition-all shrink-0"
                     >
                       + 规则
                     </button>
@@ -194,7 +194,7 @@ export default function Records({ settings, rules, groups, onSaveRules, onNaviga
             })}
           </div>
         ) : (
-          <div className="text-center text-zinc-500 text-sm py-12">暂无浏览记录</div>
+          <div className="text-center text-gray-400 text-sm py-12">暂无浏览记录</div>
         )}
       </div>
     </div>

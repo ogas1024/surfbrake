@@ -54,16 +54,16 @@ export default function App() {
   const [settings, saveSettings] = useSettings()
 
   return (
-    <div className="min-h-screen bg-zinc-950 text-zinc-100 flex">
-      <nav className="w-48 shrink-0 bg-zinc-900/50 border-r border-zinc-800/50 p-4 flex flex-col gap-6 fixed h-screen overflow-y-auto">
+    <div className="min-h-screen bg-gray-50 text-gray-900 flex">
+      <nav className="w-52 shrink-0 bg-white border-r border-gray-200 p-4 flex flex-col gap-6 fixed h-screen overflow-y-auto">
         <div className="flex items-center gap-2 px-2 pt-1 pb-2">
           <h1 className="text-base font-bold tracking-tight">SurfBrake</h1>
-          <span className="text-[10px] text-zinc-600 bg-zinc-800 px-1.5 py-0.5 rounded">v0.2</span>
+          <span className="text-[10px] text-gray-400 bg-gray-100 px-1.5 py-0.5 rounded">v0.2</span>
         </div>
 
         {NAV.map((section) => (
           <div key={section.title}>
-            <div className="text-[10px] font-medium text-zinc-500 uppercase tracking-wider px-2 mb-1.5">
+            <div className="text-[10px] font-medium text-gray-400 uppercase tracking-wider px-2 mb-1.5">
               {section.title}
             </div>
             <div className="space-y-0.5">
@@ -71,10 +71,10 @@ export default function App() {
                 <button
                   key={item.id}
                   onClick={() => setActivePage(item.id)}
-                  className={`w-full text-left text-sm px-3 py-1.5 rounded-md transition-colors flex items-center gap-2 ${
+                  className={`w-full text-left text-sm px-3 py-1.5 rounded-lg transition-colors flex items-center gap-2 ${
                     activePage === item.id
-                      ? 'bg-indigo-500/15 text-indigo-400 font-medium'
-                      : 'text-zinc-400 hover:text-zinc-200 hover:bg-zinc-800/50'
+                      ? 'bg-blue-50 text-blue-700 font-medium'
+                      : 'text-gray-500 hover:text-gray-900 hover:bg-gray-50'
                   }`}
                 >
                   <svg viewBox="0 0 14 14" className="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
@@ -88,7 +88,7 @@ export default function App() {
         ))}
       </nav>
 
-      <main className="flex-1 ml-48 min-h-screen">
+      <main className="flex-1 ml-52 min-h-screen">
         <div className="max-w-4xl mx-auto py-8 px-8">
           {activePage === 'dashboard' && <Dashboard rules={rules} groups={groups} settings={settings} onSaveRules={saveRules} />}
           {activePage === 'records' && <Records settings={settings} rules={rules} groups={groups} onSaveRules={saveRules} onNavigate={setActivePage} />}

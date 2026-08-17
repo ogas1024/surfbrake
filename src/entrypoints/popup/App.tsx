@@ -18,8 +18,8 @@ interface SiteStats {
 }
 
 const PIE_COLORS = [
-  'rgba(99,102,241,0.7)', 'rgba(168,85,247,0.7)', 'rgba(236,72,153,0.7)', 'rgba(239,68,68,0.7)',
-  'rgba(245,158,11,0.7)', 'rgba(16,185,129,0.7)', 'rgba(6,182,212,0.7)', 'rgba(59,130,246,0.7)',
+  '#6366f1', '#8b5cf6', '#ec4899', '#f43f5e',
+  '#f59e0b', '#10b981', '#06b6d4', '#3b82f6',
 ]
 
 export default function App() {
@@ -81,14 +81,14 @@ export default function App() {
   })
 
   return (
-    <div className="w-80 bg-zinc-900 text-zinc-100 p-4 font-sans">
+    <div className="w-80 bg-white text-gray-900 p-4 font-sans">
       <div className="flex items-center justify-between mb-3">
         <h1 className="text-sm font-semibold tracking-tight">SurfBrake</h1>
-        <div className="flex items-center gap-2">
-          <span className="text-xs text-zinc-500">{formatDuration(totalSeconds)}</span>
+        <div className="flex items-center gap-3">
+          <span className="text-xs text-gray-400 font-mono tabular-nums">{formatDuration(totalSeconds)}</span>
           <button
             onClick={() => browser.runtime.openOptionsPage()}
-            className="text-[10px] text-indigo-400 hover:text-indigo-300 transition-colors"
+            className="text-xs text-gray-400 hover:text-gray-600 transition-colors"
           >
             详情
           </button>
@@ -96,29 +96,29 @@ export default function App() {
       </div>
 
       {activeHost && (
-        <div className="bg-zinc-800 rounded-lg p-2.5 mb-3 border border-zinc-700/50">
+        <div className="rounded-xl border border-gray-200 p-3 mb-3">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-1.5">
-              <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
-              <span className="text-xs font-medium truncate mr-2">{activeHost}</span>
+              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
+              <span className="text-sm font-medium truncate mr-2">{activeHost}</span>
             </div>
-            <span className="text-xs text-indigo-400 font-mono tabular-nums">
+            <span className="text-sm text-blue-600 font-mono tabular-nums font-medium">
               {formatDuration(activeStat?.seconds ?? 0)}
             </span>
           </div>
           {budgetStats && (budgetStats.siteRemainingSeconds != null || budgetStats.groupRemainingSeconds != null) && (
-            <div className="mt-2 pt-2 border-t border-zinc-700/50 space-y-1.5">
+            <div className="mt-2.5 pt-2.5 border-t border-gray-100 space-y-2">
               {budgetStats.siteRemainingSeconds != null && budgetStats.siteBudgetMinutes != null && (
                 <div>
-                  <div className="flex items-center justify-between mb-0.5">
-                    <span className="text-[10px] text-zinc-500">站点预算</span>
-                    <span className="text-[10px] text-zinc-400 font-mono tabular-nums">
+                  <div className="flex items-center justify-between mb-1">
+                    <span className="text-[11px] text-gray-400">站点预算</span>
+                    <span className="text-[11px] text-gray-400 font-mono tabular-nums">
                       {formatDuration(budgetStats.siteRemainingSeconds)} / {formatDuration(budgetStats.siteBudgetMinutes * 60)}
                     </span>
                   </div>
-                  <div className="h-1 bg-zinc-700 rounded-full overflow-hidden">
+                  <div className="h-1.5 bg-gray-100 rounded-full overflow-hidden">
                     <div
-                      className={`h-full rounded-full ${budgetStats.siteRemainingSeconds <= 0 ? 'bg-red-500' : budgetStats.siteRemainingSeconds < budgetStats.siteBudgetMinutes * 12 ? 'bg-amber-500' : 'bg-emerald-500'}`}
+                      className={`h-full rounded-full transition-all ${budgetStats.siteRemainingSeconds <= 0 ? 'bg-red-500' : budgetStats.siteRemainingSeconds < budgetStats.siteBudgetMinutes * 12 ? 'bg-amber-500' : 'bg-blue-500'}`}
                       style={{ width: `${Math.max(0, Math.min(100, (1 - budgetStats.siteRemainingSeconds / (budgetStats.siteBudgetMinutes * 60)) * 100))}%` }}
                     />
                   </div>
@@ -126,15 +126,15 @@ export default function App() {
               )}
               {budgetStats.groupName && budgetStats.groupRemainingSeconds != null && budgetStats.groupBudgetMinutes != null && (
                 <div>
-                  <div className="flex items-center justify-between mb-0.5">
-                    <span className="text-[10px] text-zinc-500">{budgetStats.groupName}</span>
-                    <span className="text-[10px] text-zinc-400 font-mono tabular-nums">
+                  <div className="flex items-center justify-between mb-1">
+                    <span className="text-[11px] text-gray-400">{budgetStats.groupName}</span>
+                    <span className="text-[11px] text-gray-400 font-mono tabular-nums">
                       {formatDuration(budgetStats.groupRemainingSeconds)} / {formatDuration(budgetStats.groupBudgetMinutes * 60)}
                     </span>
                   </div>
-                  <div className="h-1 bg-zinc-700 rounded-full overflow-hidden">
+                  <div className="h-1.5 bg-gray-100 rounded-full overflow-hidden">
                     <div
-                      className={`h-full rounded-full ${budgetStats.groupRemainingSeconds <= 0 ? 'bg-red-500' : budgetStats.groupRemainingSeconds < budgetStats.groupBudgetMinutes * 12 ? 'bg-amber-500' : 'bg-emerald-500'}`}
+                      className={`h-full rounded-full transition-all ${budgetStats.groupRemainingSeconds <= 0 ? 'bg-red-500' : budgetStats.groupRemainingSeconds < budgetStats.groupBudgetMinutes * 12 ? 'bg-amber-500' : 'bg-blue-500'}`}
                       style={{ width: `${Math.max(0, Math.min(100, (1 - budgetStats.groupRemainingSeconds / (budgetStats.groupBudgetMinutes * 60)) * 100))}%` }}
                     />
                   </div>
@@ -143,8 +143,8 @@ export default function App() {
             </div>
           )}
           {whitelistRemaining > 0 ? (
-            <div className="flex items-center justify-between mt-2 pt-2 border-t border-zinc-700/50">
-              <span className="text-[10px] text-amber-400">
+            <div className="flex items-center justify-between mt-2.5 pt-2.5 border-t border-gray-100">
+              <span className="text-[11px] text-amber-600">
                 白名单剩余 {formatDuration(Math.ceil(whitelistRemaining / 1000))}
               </span>
               <button
@@ -152,14 +152,14 @@ export default function App() {
                   browser.runtime.sendMessage({ type: 'REMOVE_TEMP_WHITELIST', host: activeHost })
                   setWhitelistRemaining(0)
                 }}
-                className="text-[10px] text-zinc-500 hover:text-zinc-300 transition-colors"
+                className="text-[11px] text-gray-400 hover:text-gray-600 transition-colors"
               >
                 取消
               </button>
             </div>
           ) : (
-            <div className="flex items-center gap-1.5 mt-2 pt-2 border-t border-zinc-700/50">
-              <span className="text-[10px] text-zinc-500 shrink-0">临时白名单</span>
+            <div className="flex items-center gap-1.5 mt-2.5 pt-2.5 border-t border-gray-100">
+              <span className="text-[11px] text-gray-400 shrink-0">临时白名单</span>
               {[15, 30, 60].map((min) => (
                 <button
                   key={min}
@@ -167,7 +167,7 @@ export default function App() {
                     browser.runtime.sendMessage({ type: 'ADD_TEMP_WHITELIST', host: activeHost, durationMinutes: min })
                     setWhitelistRemaining(min * 60_000)
                   }}
-                  className="text-[10px] px-1.5 py-0.5 rounded bg-zinc-700 hover:bg-zinc-600 text-zinc-300 transition-colors"
+                  className="text-[11px] px-2 py-0.5 rounded-md bg-gray-100 hover:bg-gray-200 text-gray-600 transition-colors"
                 >
                   {min}分钟
                 </button>
@@ -175,13 +175,13 @@ export default function App() {
             </div>
           )}
           {activeHost && !hasMatchingRule(activeHost, rules) && (
-            <div className="mt-2 pt-2 border-t border-zinc-700/50">
+            <div className="mt-2.5 pt-2.5 border-t border-gray-100">
               {showQuickAdd ? (
                 <div className="flex items-center gap-1.5">
                   <select
                     value={quickAddGroup ?? ''}
                     onChange={(e) => setQuickAddGroup(e.target.value || null)}
-                    className="flex-1 text-[11px] bg-zinc-900 border border-zinc-700 rounded px-1.5 py-1 text-zinc-200 focus:outline-none focus:border-indigo-500"
+                    className="flex-1 text-[11px] bg-white border border-gray-200 rounded-lg px-2 py-1 text-gray-700 focus:outline-none focus:border-blue-500"
                   >
                     <option value="">无分组</option>
                     {groups.map((g) => (
@@ -202,13 +202,13 @@ export default function App() {
                       setRules(updated)
                       setShowQuickAdd(false)
                     }}
-                    className="text-[10px] px-2 py-1 bg-indigo-600 hover:bg-indigo-500 text-white rounded transition-colors shrink-0"
+                    className="text-[11px] px-2.5 py-1 bg-gray-900 hover:bg-gray-800 text-white rounded-lg transition-colors shrink-0"
                   >
                     添加
                   </button>
                   <button
                     onClick={() => setShowQuickAdd(false)}
-                    className="text-[10px] px-1.5 py-1 text-zinc-500 hover:text-zinc-300 transition-colors shrink-0"
+                    className="text-[11px] px-2 py-1 text-gray-400 hover:text-gray-600 transition-colors shrink-0"
                   >
                     取消
                   </button>
@@ -219,7 +219,7 @@ export default function App() {
                     setQuickAddGroup(groups.length > 0 ? groups[0].id : null)
                     setShowQuickAdd(true)
                   }}
-                  className="text-[10px] text-indigo-400 hover:text-indigo-300 transition-colors"
+                  className="text-[11px] text-blue-600 hover:text-blue-700 transition-colors"
                 >
                   + 添加规则
                 </button>
@@ -231,13 +231,13 @@ export default function App() {
 
       {stats.length > 0 && (
         <>
-          <div className="flex gap-1 mb-2">
+          <div className="inline-flex bg-gray-100 rounded-lg p-0.5 mb-3">
             {(['chart', 'list'] as const).map((v) => (
               <button
                 key={v}
                 onClick={() => setView(v)}
-                className={`text-[10px] px-2 py-0.5 rounded transition-colors ${
-                  view === v ? 'bg-zinc-700 text-zinc-200' : 'text-zinc-500 hover:text-zinc-400'
+                className={`text-[11px] px-2.5 py-1 rounded-md transition-all ${
+                  view === v ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-400 hover:text-gray-600'
                 }`}
               >
                 {v === 'chart' ? '分布' : '排行'}
@@ -253,17 +253,24 @@ export default function App() {
                     labels: [...top6.map((s) => s.host), ...(otherSeconds > 0 ? ['其他'] : [])],
                     datasets: [{
                       data: [...top6.map((s) => s.seconds), ...(otherSeconds > 0 ? [otherSeconds] : [])],
-                      backgroundColor: [...PIE_COLORS.slice(0, top6.length), 'rgba(113,113,122,0.4)'],
+                      backgroundColor: [...PIE_COLORS.slice(0, top6.length), '#e5e7eb'],
                       borderWidth: 0,
                     }],
                   }}
                   options={{
                     responsive: true,
                     maintainAspectRatio: false,
-                    cutout: '50%',
+                    cutout: '55%',
                     plugins: {
                       legend: { display: false },
                       tooltip: {
+                        backgroundColor: '#fff',
+                        titleColor: '#111827',
+                        bodyColor: '#6b7280',
+                        borderColor: '#e5e7eb',
+                        borderWidth: 1,
+                        cornerRadius: 8,
+                        padding: 8,
                         callbacks: {
                           label: (ctx) => {
                             const pct = totalSeconds > 0 ? ((ctx.raw as number) / totalSeconds * 100).toFixed(0) : '0'
@@ -275,12 +282,12 @@ export default function App() {
                   }}
                 />
               </div>
-              <div className="flex-1 space-y-1">
+              <div className="flex-1 space-y-1.5">
                 {top6.map((site, i) => (
                   <div key={site.host} className="flex items-center gap-1.5">
                     <span className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: PIE_COLORS[i] }} />
-                    <span className="text-[10px] text-zinc-300 truncate flex-1">{site.host}</span>
-                    <span className="text-[10px] text-zinc-500 font-mono tabular-nums">
+                    <span className="text-[11px] text-gray-600 truncate flex-1">{site.host}</span>
+                    <span className="text-[11px] text-gray-400 font-mono tabular-nums">
                       {totalSeconds > 0 ? `${Math.round((site.seconds / totalSeconds) * 100)}%` : ''}
                     </span>
                   </div>
@@ -294,14 +301,14 @@ export default function App() {
                 return (
                   <div key={site.host} className="group relative">
                     <div
-                      className="absolute inset-0 rounded bg-indigo-500/10"
+                      className="absolute inset-0 rounded-md bg-blue-50"
                       style={{ width: `${pct}%` }}
                     />
-                    <div className="relative flex items-center justify-between py-1 px-2">
-                      <span className={`text-[11px] truncate mr-2 ${site.host === activeHost ? 'text-indigo-400' : 'text-zinc-300'}`}>
+                    <div className="relative flex items-center justify-between py-1.5 px-2">
+                      <span className={`text-[11px] truncate mr-2 ${site.host === activeHost ? 'text-blue-600 font-medium' : 'text-gray-700'}`}>
                         {site.host}
                       </span>
-                      <span className="text-[11px] text-zinc-400 font-mono tabular-nums shrink-0">
+                      <span className="text-[11px] text-gray-400 font-mono tabular-nums shrink-0">
                         {formatDuration(site.seconds)}
                       </span>
                     </div>
@@ -314,26 +321,26 @@ export default function App() {
       )}
 
       {stats.length === 0 && (
-        <div className="text-center text-zinc-500 text-xs py-6">今天还没有浏览记录</div>
+        <div className="text-center text-gray-400 text-xs py-6">今天还没有浏览记录</div>
       )}
 
       {groupStats.length > 0 && (
-        <div className="border-t border-zinc-800 pt-2.5 space-y-2">
-          <div className="text-[10px] text-zinc-500 uppercase tracking-wider">预算</div>
+        <div className="border-t border-gray-100 pt-3 space-y-2.5">
+          <div className="text-[11px] text-gray-400 font-medium">预算</div>
           {groupStats.map(({ group, used, budget, pct }) => (
             <div key={group.id}>
-              <div className="flex items-center justify-between mb-0.5">
+              <div className="flex items-center justify-between mb-1">
                 <div className="flex items-center gap-1.5">
                   <span className="w-2 h-2 rounded-full" style={{ backgroundColor: group.color }} />
-                  <span className="text-[11px] text-zinc-300">{group.name}</span>
+                  <span className="text-xs text-gray-700">{group.name}</span>
                 </div>
-                <span className="text-[10px] text-zinc-500 font-mono tabular-nums">
+                <span className="text-[11px] text-gray-400 font-mono tabular-nums">
                   {formatDuration(used)} / {formatDuration(budget)}
                 </span>
               </div>
-              <div className="h-1.5 bg-zinc-800 rounded-full overflow-hidden">
+              <div className="h-1.5 bg-gray-100 rounded-full overflow-hidden">
                 <div
-                  className={`h-full rounded-full ${pct >= 100 ? 'bg-red-500' : pct >= 80 ? 'bg-amber-500' : 'bg-emerald-500'}`}
+                  className={`h-full rounded-full transition-all ${pct >= 100 ? 'bg-red-500' : pct >= 80 ? 'bg-amber-500' : 'bg-blue-500'}`}
                   style={{ width: `${pct}%` }}
                 />
               </div>
