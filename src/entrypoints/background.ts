@@ -1,30 +1,117 @@
 import { initTimer, handleIdleState, getTodaySecondsForHost, getAllTodayStats, getActiveHost } from '../background/timer'
+import { reloadRules } from '../background/rules'
+import { checkBudget, grantPass, setSoftCooldown, isSoftCooldown, getPassCount } from '../background/budget'
+import { getSettings } from '../background/storage'
 import type { ContentMessage } from '../shared/messages'
 
-export default defineBackground(() => {
-  initTimer()
+export default defineBackground(async () => {
+  await reloadRules()
+  await initTimer()
 
-  browser.runtime.onMessage.addListener((message: ContentMessage, sender) => {
-    if (message.type === 'IDLE_STATE' && sender.tab?.id != null) {
-      handleIdleState(sender.tab.id, message.idle)
-      return
-    }
+  const settings = await getSettings()
 
-    if (message.type === 'QUERY_STATUS') {
-      return getTodaySecondsForHost(message.host).then((seconds) => ({
-        host: message.host,
-        todaySeconds: seconds,
-        isTracking: true,
-      }))
-    }
-  })
+  setInterval(async () => {
+    const host = getActiveHost()
+    if (!host) return
 
-  browser.runtime.onMessage.addListener((message: { type: string }) => {
-    if (message.type === 'GET_TODAY_STATS') {
-      return getAllTodayStats()
+    const { status, stats } = await checkBudget(host)
+    if (!stats) return
+
+    const [tab] = await browser.tabs.query({ active: true, currentWindow: true })
+    if (!tab?.id) return
+
+    if (status === 'blocked_site' || status === 'blocked_group') {
+      const currentSettings = await getSettings()
+      browser.tabs.sendMessage(tab.id, {
+        type: 'SHOW_HARD',
+        stats,
+        passCount: getPassCount(host),
+        slogans: currentSettings.slogans,
+      }).catch(() => {})
+    } else if (status === 'allowed') {
+      const currentSettings = await getSettings()
+      if (!isSoftCooldown(host, currentSettings.softCooldownMinutes)) {
+        browser.tabs.sendMessage(tab.id, {
+          type: 'SHOW_SOFT',
+          stats,
+        }).catch(() => {})
+      }
     }
-    if (message.type === 'GET_ACTIVE_HOST') {
-      return Promise.resolve(getActiveHost())
+  }, 2000)
+
+  browser.runtime.onMessage.addListener((message: any, sender) => {
+    switch (message.type) {
+      case 'IDLE_STATE':
+        if (sender.tab?.id != null) {
+          handleIdleState(sender.tab.id, message.idle)
+        }
+        return
+
+      case 'QUERY_STATUS':
+        return getTodaySecondsForHost(message.host).then((seconds) => ({
+          host: message.host,
+          todaySeconds: seconds,
+          isTracking: true,
+        }))
+
+      case 'GET_TODAY_STATS':
+        return getAllTodayStats()
+
+      case 'GET_ACTIVE_HOST':
+        return Promise.resolve(getActiveHost())
+
+      case 'SOFT_CONTINUE':
+        setSoftCooldown(message.host)
+        return
+
+      case 'SOFT_LEAVE':
+        return
+
+      case 'HARD_CHALLENGE_ANSWER':
+        return handleChallengeAnswer(message.host, message.answer, message.questionId)
+
+      case 'GET_CHALLENGE':
+        return getRandomQuestion()
     }
   })
 })
+
+async function handleChallengeAnswer(host: string, answer: string, questionId: string) {
+  const questions = await loadQuestions()
+  const question = questions.find((q: any) => q.id === questionId)
+
+  if (question && answer === question.answer) {
+    const currentSettings = await getSettings()
+    const passCount = grantPass(host, currentSettings.passMinutes)
+
+    const [tab] = await browser.tabs.query({ active: true, currentWindow: true })
+    if (tab?.id) {
+      browser.tabs.sendMessage(tab.id, { type: 'UNBLOCK' }).catch(() => {})
+    }
+
+    return { correct: true, passMinutes: currentSettings.passMinutes, passCount }
+  }
+
+  return { correct: false, cooldownSeconds: 10 }
+}
+
+let questionCache: any[] | null = null
+
+async function loadQuestions(): Promise<any[]> {
+  if (questionCache) return questionCache
+  try {
+    const url = browser.runtime.getURL('questions.json')
+    const res = await fetch(url)
+    questionCache = await res.json()
+    return questionCache!
+  } catch {
+    return []
+  }
+}
+
+async function getRandomQuestion() {
+  const questions = await loadQuestions()
+  if (questions.length === 0) return null
+  const idx = Math.floor(Math.random() * questions.length)
+  return questions[idx]
+}

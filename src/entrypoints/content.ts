@@ -1,3 +1,6 @@
+import { showSoftFriction, showHardGate, dismiss, getCurrentMode } from '../content/overlay'
+import type { BudgetStats } from '../shared/types'
+
 export default defineContentScript({
   matches: ['<all_urls>'],
   runAt: 'document_idle',
@@ -28,5 +31,29 @@ export default defineContentScript({
         reportIdle(true)
       }
     }, 5_000)
+
+    browser.runtime.onMessage.addListener((message: any) => {
+      switch (message.type) {
+        case 'SHOW_SOFT':
+          if (getCurrentMode() !== 'soft') {
+            showSoftFriction(message.stats as BudgetStats)
+          }
+          break
+        case 'SHOW_HARD':
+          if (getCurrentMode() !== 'hard') {
+            showHardGate(
+              message.stats as BudgetStats,
+              message.passCount,
+              message.slogans,
+            )
+          }
+          break
+        case 'UNBLOCK':
+          dismiss()
+          break
+        case 'PING':
+          return Promise.resolve('pong')
+      }
+    })
   },
 })
