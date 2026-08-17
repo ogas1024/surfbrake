@@ -194,6 +194,14 @@ export async function initTimer() {
     }
   })
 
+  browser.storage.onChanged.addListener((changes) => {
+    if (changes.settings?.newValue) {
+      const s = changes.settings.newValue
+      if (s.dayResetHour != null) state.settings.dayResetHour = s.dayResetHour
+      if (s.idleThresholdSeconds != null) state.settings.idleThresholdSeconds = s.idleThresholdSeconds
+    }
+  })
+
   await updateActiveTab()
 
   tickInterval = setInterval(tick, 1000)

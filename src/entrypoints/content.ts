@@ -1,5 +1,6 @@
 import { showSoftFriction, showHardGate, dismiss, getCurrentMode } from '../content/overlay'
 import type { BudgetStats } from '../shared/types'
+import { DEFAULT_SETTINGS } from '../shared/types'
 
 export default defineContentScript({
   matches: ['<all_urls>'],
@@ -8,7 +9,19 @@ export default defineContentScript({
   main() {
     let idle = false
     let lastActivity = Date.now()
-    const IDLE_THRESHOLD = 120_000
+    let idleThresholdMs = DEFAULT_SETTINGS.idleThresholdSeconds * 1000
+
+    browser.storage.local.get('settings').then((stored) => {
+      if (stored.settings?.idleThresholdSeconds) {
+        idleThresholdMs = stored.settings.idleThresholdSeconds * 1000
+      }
+    })
+
+    browser.storage.onChanged.addListener((changes) => {
+      if (changes.settings?.newValue?.idleThresholdSeconds) {
+        idleThresholdMs = changes.settings.newValue.idleThresholdSeconds * 1000
+      }
+    })
 
     const reportIdle = (isIdle: boolean) => {
       if (isIdle === idle) return
@@ -27,7 +40,7 @@ export default defineContentScript({
     }
 
     setInterval(() => {
-      if (!idle && Date.now() - lastActivity > IDLE_THRESHOLD) {
+      if (!idle && Date.now() - lastActivity > idleThresholdMs) {
         reportIdle(true)
       }
     }, 5_000)
