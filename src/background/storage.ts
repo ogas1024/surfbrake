@@ -61,3 +61,21 @@ export async function getGroups(): Promise<Group[]> {
 export async function saveGroups(groups: Group[]): Promise<void> {
   await browser.storage.local.set({ groups })
 }
+
+export async function getRecordsForDateRange(startDate: string, endDate: string): Promise<TimeRecord[]> {
+  return db.timeRecords
+    .where('date')
+    .between(startDate, endDate, true, true)
+    .toArray()
+}
+
+export async function addBlockEvent(event: Omit<BlockEvent, 'id'>): Promise<void> {
+  await db.blockEvents.add(event as BlockEvent)
+}
+
+export async function getBlockEventsForDateRange(startDate: string, endDate: string): Promise<BlockEvent[]> {
+  return db.blockEvents
+    .where('date')
+    .between(startDate, endDate, true, true)
+    .toArray()
+}

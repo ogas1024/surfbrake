@@ -1,8 +1,9 @@
 import { initTimer, handleIdleState, getTodaySecondsForHost, getAllTodayStats, getActiveHost } from '../background/timer'
 import { reloadRules } from '../background/rules'
 import { checkBudget, grantPass, setSoftCooldown, isSoftCooldown, getPassCount } from '../background/budget'
-import { getSettings } from '../background/storage'
+import { getSettings, addBlockEvent, getRecordsForDateRange, getBlockEventsForDateRange } from '../background/storage'
 import type { ContentMessage } from '../shared/messages'
+import { getLogicalDate } from '../shared/date-utils'
 
 export default defineBackground(async () => {
   await reloadRules()
@@ -28,6 +29,14 @@ export default defineBackground(async () => {
         passCount: getPassCount(host),
         slogans: currentSettings.slogans,
       }).catch(() => {})
+      addBlockEvent({
+        date: getLogicalDate(currentSettings.dayResetHour),
+        host,
+        timestamp: Date.now(),
+        type: 'hard',
+        outcome: 'challenged',
+        passCount: getPassCount(host),
+      })
     } else if (status === 'allowed') {
       const currentSettings = await getSettings()
       if (!isSoftCooldown(host, currentSettings.softCooldownMinutes)) {
@@ -35,6 +44,14 @@ export default defineBackground(async () => {
           type: 'SHOW_SOFT',
           stats,
         }).catch(() => {})
+        addBlockEvent({
+          date: getLogicalDate(currentSettings.dayResetHour),
+          host,
+          timestamp: Date.now(),
+          type: 'soft',
+          outcome: 'continued',
+          passCount: 0,
+        })
       }
     }
   }, 2000)
@@ -72,6 +89,12 @@ export default defineBackground(async () => {
 
       case 'GET_CHALLENGE':
         return getRandomQuestion()
+
+      case 'GET_RECORDS_RANGE':
+        return getRecordsForDateRange(message.startDate, message.endDate)
+
+      case 'GET_BLOCK_EVENTS_RANGE':
+        return getBlockEventsForDateRange(message.startDate, message.endDate)
     }
   })
 })

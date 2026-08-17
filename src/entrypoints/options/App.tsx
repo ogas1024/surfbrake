@@ -3,16 +3,18 @@ import { useRules, useGroups, useSettings } from '../../options/useStorage'
 import GroupManager from '../../options/GroupManager'
 import RuleEditor from '../../options/RuleEditor'
 import SettingsPanel from '../../options/SettingsPanel'
+import Dashboard from '../../options/Dashboard'
 
-type Tab = 'rules' | 'groups' | 'settings'
+type Tab = 'dashboard' | 'rules' | 'groups' | 'settings'
 
 export default function App() {
-  const [activeTab, setActiveTab] = useState<Tab>('rules')
+  const [activeTab, setActiveTab] = useState<Tab>('dashboard')
   const [rules, saveRules] = useRules()
   const [groups, saveGroups] = useGroups()
   const [settings, saveSettings] = useSettings()
 
   const tabs: { id: Tab; label: string }[] = [
+    { id: 'dashboard', label: '报表' },
     { id: 'rules', label: '站点规则' },
     { id: 'groups', label: '分组' },
     { id: 'settings', label: '设置' },
@@ -42,6 +44,7 @@ export default function App() {
           ))}
         </nav>
 
+        {activeTab === 'dashboard' && <Dashboard rules={rules} groups={groups} settings={settings} />}
         {activeTab === 'rules' && <RuleEditor rules={rules} groups={groups} onSave={saveRules} />}
         {activeTab === 'groups' && <GroupManager groups={groups} onSave={saveGroups} />}
         {activeTab === 'settings' && <SettingsPanel settings={settings} onSave={saveSettings} />}
