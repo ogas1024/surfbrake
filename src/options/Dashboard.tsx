@@ -4,8 +4,6 @@ import {
   CategoryScale,
   LinearScale,
   BarElement,
-  LineElement,
-  PointElement,
   ArcElement,
   Tooltip,
   Legend,
@@ -14,7 +12,7 @@ import { Bar, Doughnut } from 'react-chartjs-2'
 import type { TimeRecord, BlockEvent, SiteRule, Group } from '../shared/types'
 import { formatDuration, getLogicalDate } from '../shared/date-utils'
 
-ChartJS.register(CategoryScale, LinearScale, BarElement, LineElement, PointElement, ArcElement, Tooltip, Legend)
+ChartJS.register(CategoryScale, LinearScale, BarElement, ArcElement, Tooltip, Legend)
 
 type DateRange = '7d' | '30d'
 
@@ -38,6 +36,11 @@ function getDateList(days: number, resetHour: number): string[] {
   }
   return result
 }
+
+const PIE_COLORS = [
+  'rgba(99,102,241,0.7)', 'rgba(168,85,247,0.7)', 'rgba(236,72,153,0.7)', 'rgba(239,68,68,0.7)',
+  'rgba(245,158,11,0.7)', 'rgba(16,185,129,0.7)', 'rgba(6,182,212,0.7)', 'rgba(59,130,246,0.7)',
+]
 
 export default function Dashboard({ rules, groups, settings }: Props) {
   const [todayStats, setTodayStats] = useState<{ host: string; seconds: number }[]>([])
@@ -66,6 +69,8 @@ export default function Dashboard({ rules, groups, settings }: Props) {
   }, [range, today, days, settings.dayResetHour])
 
   const todayTotal = todayStats.reduce((s, r) => s + r.seconds, 0)
+  const topToday = todayStats.slice(0, 8)
+  const otherToday = todayStats.slice(8).reduce((s, r) => s + r.seconds, 0)
 
   const groupStats = groups.map((group) => {
     const groupRules = rules.filter((r) => r.groupId === group.id)
@@ -94,67 +99,112 @@ export default function Dashboard({ rules, groups, settings }: Props) {
   const passCount = blockEvents.filter((e) => e.outcome === 'passed').length
 
   return (
-    <div className="space-y-6">
-      <section>
-        <div className="flex items-center justify-between mb-3">
-          <h2 className="text-sm font-semibold text-zinc-300">今日用时排行</h2>
-          <span className="text-xs text-zinc-500">总计 {formatDuration(todayTotal)}</span>
-        </div>
-        {todayStats.length > 0 ? (
-          <div className="space-y-2">
-            {todayStats.slice(0, 10).map((site) => {
-              const pct = todayTotal > 0 ? (site.seconds / todayTotal) * 100 : 0
-              return (
-                <div key={site.host} className="flex items-center gap-3">
-                  <span className="text-xs text-zinc-300 w-36 truncate shrink-0">{site.host}</span>
-                  <div className="flex-1 h-5 bg-zinc-800 rounded overflow-hidden">
-                    <div
-                      className="h-full bg-indigo-500/60 rounded transition-all"
-                      style={{ width: `${pct}%` }}
-                    />
-                  </div>
-                  <span className="text-xs text-zinc-400 font-mono tabular-nums w-16 text-right shrink-0">
-                    {formatDuration(site.seconds)}
-                  </span>
-                </div>
-              )
-            })}
+    <div>
+      <h2 className="text-lg font-semibold mb-6">仪表盘</h2>
+
+      <div className="grid grid-cols-4 gap-3 mb-6">
+        <SummaryCard label="今日总时长" value={formatDuration(todayTotal)} />
+        <SummaryCard label="今日站点数" value={`${todayStats.length}`} />
+        <SummaryCard label="软摩擦" value={`${softCount}`} sub={range === '7d' ? '近7天' : '近30天'} />
+        <SummaryCard label="硬门槛" value={`${hardCount}`} sub={range === '7d' ? '近7天' : '近30天'} />
+      </div>
+
+      <div className="grid grid-cols-5 gap-4 mb-6">
+        <section className="col-span-3 bg-zinc-900/50 rounded-lg border border-zinc-800/50 p-4">
+          <div className="flex items-center justify-between mb-3">
+            <h3 className="text-sm font-medium text-zinc-300">今日用时排行</h3>
+            <span className="text-xs text-zinc-500">{todayStats.length} 个站点</span>
           </div>
-        ) : (
-          <div className="text-sm text-zinc-500 text-center py-6">暂无数据</div>
-        )}
-      </section>
+          {todayStats.length > 0 ? (
+            <div className="space-y-2">
+              {todayStats.slice(0, 8).map((site) => {
+                const pct = todayTotal > 0 ? (site.seconds / todayTotal) * 100 : 0
+                return (
+                  <div key={site.host} className="flex items-center gap-3">
+                    <span className="text-xs text-zinc-300 w-32 truncate shrink-0">{site.host}</span>
+                    <div className="flex-1 h-4 bg-zinc-800 rounded overflow-hidden">
+                      <div
+                        className="h-full bg-indigo-500/50 rounded transition-all"
+                        style={{ width: `${pct}%` }}
+                      />
+                    </div>
+                    <span className="text-[11px] text-zinc-400 font-mono tabular-nums w-14 text-right shrink-0">
+                      {formatDuration(site.seconds)}
+                    </span>
+                  </div>
+                )
+              })}
+            </div>
+          ) : (
+            <div className="text-sm text-zinc-500 text-center py-8">暂无数据</div>
+          )}
+        </section>
+
+        <section className="col-span-2 bg-zinc-900/50 rounded-lg border border-zinc-800/50 p-4">
+          <h3 className="text-sm font-medium text-zinc-300 mb-3">今日分布</h3>
+          {topToday.length > 0 ? (
+            <div style={{ height: 200, display: 'flex', justifyContent: 'center' }}>
+              <Doughnut
+                data={{
+                  labels: [...topToday.map((s) => s.host), ...(otherToday > 0 ? ['其他'] : [])],
+                  datasets: [{
+                    data: [...topToday.map((s) => s.seconds), ...(otherToday > 0 ? [otherToday] : [])],
+                    backgroundColor: [...PIE_COLORS, 'rgba(113,113,122,0.5)'],
+                    borderWidth: 0,
+                  }],
+                }}
+                options={{
+                  responsive: true,
+                  maintainAspectRatio: false,
+                  cutout: '55%',
+                  plugins: {
+                    legend: { display: false },
+                    tooltip: {
+                      callbacks: {
+                        label: (ctx) => {
+                          const pct = todayTotal > 0 ? ((ctx.raw as number) / todayTotal * 100).toFixed(1) : '0'
+                          return `${ctx.label}: ${formatDuration(ctx.raw as number)} (${pct}%)`
+                        },
+                      },
+                    },
+                  },
+                }}
+              />
+            </div>
+          ) : (
+            <div className="text-sm text-zinc-500 text-center py-8">暂无数据</div>
+          )}
+        </section>
+      </div>
 
       {groupStats.length > 0 && (
-        <section>
-          <h2 className="text-sm font-semibold text-zinc-300 mb-3">分组预算消耗</h2>
+        <section className="bg-zinc-900/50 rounded-lg border border-zinc-800/50 p-4 mb-6">
+          <h3 className="text-sm font-medium text-zinc-300 mb-3">分组预算</h3>
           <div className="grid gap-3">
             {groupStats.map(({ group, used, budget, pct }) => (
-              <div key={group.id} className="bg-zinc-800/50 rounded-lg p-3">
-                <div className="flex items-center justify-between mb-2">
-                  <div className="flex items-center gap-2">
-                    <span className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: group.color }} />
-                    <span className="text-sm text-zinc-200">{group.name}</span>
-                  </div>
-                  <span className="text-xs text-zinc-400">
-                    {formatDuration(used)} / {formatDuration(budget)}
-                  </span>
+              <div key={group.id} className="flex items-center gap-4">
+                <div className="flex items-center gap-2 w-28 shrink-0">
+                  <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: group.color }} />
+                  <span className="text-sm text-zinc-200 truncate">{group.name}</span>
                 </div>
-                <div className="h-2 bg-zinc-700 rounded-full overflow-hidden">
+                <div className="flex-1 h-3 bg-zinc-800 rounded-full overflow-hidden">
                   <div
                     className={`h-full rounded-full transition-all ${pct >= 100 ? 'bg-red-500' : pct >= 80 ? 'bg-amber-500' : 'bg-emerald-500'}`}
                     style={{ width: `${pct}%` }}
                   />
                 </div>
+                <span className="text-xs text-zinc-400 font-mono tabular-nums w-28 text-right shrink-0">
+                  {formatDuration(used)} / {formatDuration(budget)}
+                </span>
               </div>
             ))}
           </div>
         </section>
       )}
 
-      <section>
+      <section className="bg-zinc-900/50 rounded-lg border border-zinc-800/50 p-4">
         <div className="flex items-center justify-between mb-3">
-          <h2 className="text-sm font-semibold text-zinc-300">浏览趋势</h2>
+          <h3 className="text-sm font-medium text-zinc-300">浏览趋势</h3>
           <div className="flex gap-1 bg-zinc-800 rounded-md p-0.5">
             {([['7d', '7天'], ['30d', '30天']] as const).map(([key, label]) => (
               <button
@@ -169,7 +219,7 @@ export default function Dashboard({ rules, groups, settings }: Props) {
             ))}
           </div>
         </div>
-        <div className="bg-zinc-800/50 rounded-lg p-4" style={{ height: 220 }}>
+        <div style={{ height: 200 }}>
           <Bar
             data={{
               labels: dateList.map((d) => d.slice(5)),
@@ -212,24 +262,16 @@ export default function Dashboard({ rules, groups, settings }: Props) {
           />
         </div>
       </section>
-
-      <section>
-        <h2 className="text-sm font-semibold text-zinc-300 mb-3">拦截统计（{range === '7d' ? '近7天' : '近30天'}）</h2>
-        <div className="grid grid-cols-3 gap-3">
-          <StatCard label="软摩擦" value={softCount} color="text-amber-400" />
-          <StatCard label="硬门槛" value={hardCount} color="text-red-400" />
-          <StatCard label="放行" value={passCount} color="text-emerald-400" />
-        </div>
-      </section>
     </div>
   )
 }
 
-function StatCard({ label, value, color }: { label: string; value: number; color: string }) {
+function SummaryCard({ label, value, sub }: { label: string; value: string; sub?: string }) {
   return (
-    <div className="bg-zinc-800/50 rounded-lg p-3 text-center">
-      <div className={`text-2xl font-bold tabular-nums ${color}`}>{value}</div>
-      <div className="text-xs text-zinc-400 mt-1">{label}</div>
+    <div className="bg-zinc-900/50 rounded-lg border border-zinc-800/50 p-3">
+      <div className="text-xs text-zinc-500 mb-1">{label}</div>
+      <div className="text-xl font-bold text-zinc-100 tabular-nums">{value}</div>
+      {sub && <div className="text-[10px] text-zinc-600 mt-0.5">{sub}</div>}
     </div>
   )
 }
