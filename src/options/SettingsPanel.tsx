@@ -84,6 +84,19 @@ export default function SettingsPanel({ settings, onSave }: Props) {
             </div>
             <p className="text-xs text-zinc-600 mt-1">通过硬门槛后的可用时间</p>
           </div>
+
+          <div>
+            <label className="block text-xs text-zinc-400 mb-1">"离开"按钮行为</label>
+            <select
+              value={settings.leaveAction}
+              onChange={(e) => update({ leaveAction: e.target.value as 'close' | 'newtab' })}
+              className="bg-zinc-900 border border-zinc-700 rounded-md px-3 py-2 text-sm text-zinc-100 focus:outline-none focus:border-indigo-500"
+            >
+              <option value="newtab">跳转到新标签页</option>
+              <option value="close">关闭当前标签页</option>
+            </select>
+            <p className="text-xs text-zinc-600 mt-1">在拦截页面点击"离开"时的动作</p>
+          </div>
         </div>
 
         <div>

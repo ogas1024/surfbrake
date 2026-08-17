@@ -84,6 +84,18 @@ export default defineBackground(async () => {
       case 'SOFT_LEAVE':
         return
 
+      case 'LEAVE_PAGE':
+        if (sender.tab?.id != null) {
+          getSettings().then((s) => {
+            if (s.leaveAction === 'close') {
+              browser.tabs.remove(sender.tab!.id!)
+            } else {
+              browser.tabs.update(sender.tab!.id!, { url: 'about:newtab' })
+            }
+          })
+        }
+        return
+
       case 'HARD_CHALLENGE_ANSWER':
         return handleChallengeAnswer(message.host, message.answer, message.questionId)
 

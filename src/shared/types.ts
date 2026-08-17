@@ -18,6 +18,7 @@ export interface Settings {
   idleThresholdSeconds: number
   softCooldownMinutes: number
   passMinutes: number
+  leaveAction: 'close' | 'newtab'
   slogans: [string, string, string]
 }
 
@@ -26,6 +27,7 @@ export const DEFAULT_SETTINGS: Settings = {
   idleThresholdSeconds: 120,
   softCooldownMinutes: 30,
   passMinutes: 5,
+  leaveAction: 'newtab',
   slogans: [
     '你的待办清单上还有事情等着你完成。',
     '这些时间你本可以用来学习、运动或陪伴家人。',

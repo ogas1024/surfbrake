@@ -135,7 +135,7 @@ export function showSoftFriction(stats: BudgetStats) {
     clearInterval(timer)
     browser.runtime.sendMessage({ type: 'SOFT_LEAVE', host: stats.host })
     dismiss()
-    window.history.length > 1 ? window.history.back() : window.close()
+    browser.runtime.sendMessage({ type: 'LEAVE_PAGE' })
   })
 }
 
@@ -204,7 +204,7 @@ export function showHardGate(stats: BudgetStats, passCount: number, slogans: [st
       leaveBtn.addEventListener('click', () => {
         clearInterval(timer)
         dismiss()
-        window.history.length > 1 ? window.history.back() : window.close()
+        browser.runtime.sendMessage({ type: 'LEAVE_PAGE' })
       })
     } else {
       renderChallenge(overlay, stats, passCount)
