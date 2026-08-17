@@ -79,3 +79,23 @@ export async function getBlockEventsForDateRange(startDate: string, endDate: str
     .between(startDate, endDate, true, true)
     .toArray()
 }
+
+export async function getAllTimeRecords(): Promise<TimeRecord[]> {
+  return db.timeRecords.toArray()
+}
+
+export async function getAllBlockEvents(): Promise<BlockEvent[]> {
+  return db.blockEvents.toArray()
+}
+
+export async function replaceAllData(
+  timeRecords: TimeRecord[],
+  blockEvents: BlockEvent[],
+): Promise<void> {
+  await db.transaction('rw', db.timeRecords, db.blockEvents, async () => {
+    await db.timeRecords.clear()
+    await db.blockEvents.clear()
+    await db.timeRecords.bulkAdd(timeRecords.map(({ id, ...r }) => r))
+    await db.blockEvents.bulkAdd(blockEvents.map(({ id, ...r }) => r))
+  })
+}

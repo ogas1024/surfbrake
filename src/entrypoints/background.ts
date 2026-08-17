@@ -1,7 +1,7 @@
 import { initTimer, handleIdleState, getTodaySecondsForHost, getAllTodayStats, getActiveHost } from '../background/timer'
 import { reloadRules } from '../background/rules'
 import { checkBudget, grantPass, setSoftCooldown, isSoftCooldown, getPassCount } from '../background/budget'
-import { getSettings, addBlockEvent, getRecordsForDateRange, getBlockEventsForDateRange } from '../background/storage'
+import { getSettings, addBlockEvent, getRecordsForDateRange, getBlockEventsForDateRange, getAllTimeRecords, getAllBlockEvents, replaceAllData } from '../background/storage'
 import type { ContentMessage } from '../shared/messages'
 import { getLogicalDate } from '../shared/date-utils'
 
@@ -107,6 +107,14 @@ export default defineBackground(async () => {
 
       case 'GET_BLOCK_EVENTS_RANGE':
         return getBlockEventsForDateRange(message.startDate, message.endDate)
+
+      case 'EXPORT_ALL_DATA':
+        return Promise.all([getAllTimeRecords(), getAllBlockEvents()]).then(
+          ([timeRecords, blockEvents]) => ({ timeRecords, blockEvents }),
+        )
+
+      case 'IMPORT_ALL_DATA':
+        return replaceAllData(message.timeRecords, message.blockEvents)
     }
   })
 })

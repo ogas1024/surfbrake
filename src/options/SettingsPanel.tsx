@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react'
-import type { Settings, SiteRule, Group } from '../shared/types'
+import type { Settings, SiteRule, Group, TimeRecord, BlockEvent } from '../shared/types'
 import { DEFAULT_SETTINGS } from '../shared/types'
 
 interface Props {
@@ -11,16 +11,26 @@ interface Props {
   onSaveGroups: (groups: Group[]) => void
 }
 
-interface ExportData {
+interface ConfigExport {
   version: 1
+  type: 'config'
   rules: SiteRule[]
   groups: Group[]
   settings: Settings
 }
 
+interface FullExport extends ConfigExport {
+  type: 'full'
+  timeRecords: TimeRecord[]
+  blockEvents: BlockEvent[]
+}
+
+type ExportData = ConfigExport | FullExport
+
 export default function SettingsPanel({ settings, onSave, rules, groups, onSaveRules, onSaveGroups }: Props) {
   const fileInputRef = useRef<HTMLInputElement>(null)
   const [importStatus, setImportStatus] = useState<{ type: 'success' | 'error'; message: string } | null>(null)
+  const [exporting, setExporting] = useState(false)
   function update(partial: Partial<Settings>) {
     onSave({ ...settings, ...partial })
   }
@@ -33,15 +43,31 @@ export default function SettingsPanel({ settings, onSave, rules, groups, onSaveR
 
   const sloganLabels = ['第一轮：待办提醒', '第二轮：机会成本', '第三轮：意图确认']
 
-  function handleExport() {
-    const data: ExportData = { version: 1, rules, groups, settings }
+  function downloadJson(data: ExportData, prefix: string) {
     const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' })
     const url = URL.createObjectURL(blob)
     const a = document.createElement('a')
     a.href = url
-    a.download = `surfbrake-config-${new Date().toISOString().slice(0, 10)}.json`
+    a.download = `surfbrake-${prefix}-${new Date().toISOString().slice(0, 10)}.json`
     a.click()
     URL.revokeObjectURL(url)
+  }
+
+  function handleExportConfig() {
+    downloadJson({ version: 1, type: 'config', rules, groups, settings }, 'config')
+  }
+
+  async function handleExportFull() {
+    setExporting(true)
+    try {
+      const { timeRecords, blockEvents } = await browser.runtime.sendMessage({ type: 'EXPORT_ALL_DATA' }) as {
+        timeRecords: TimeRecord[]
+        blockEvents: BlockEvent[]
+      }
+      downloadJson({ version: 1, type: 'full', rules, groups, settings, timeRecords, blockEvents }, 'full')
+    } finally {
+      setExporting(false)
+    }
   }
 
   function handleImport(e: React.ChangeEvent<HTMLInputElement>) {
@@ -50,7 +76,7 @@ export default function SettingsPanel({ settings, onSave, rules, groups, onSaveR
     e.target.value = ''
 
     const reader = new FileReader()
-    reader.onload = () => {
+    reader.onload = async () => {
       try {
         const data = JSON.parse(reader.result as string) as ExportData
         if (!data.version || !Array.isArray(data.rules) || !Array.isArray(data.groups)) {
@@ -60,7 +86,19 @@ export default function SettingsPanel({ settings, onSave, rules, groups, onSaveR
         onSaveRules(data.rules)
         onSaveGroups(data.groups)
         if (data.settings) onSave({ ...DEFAULT_SETTINGS, ...data.settings })
-        setImportStatus({ type: 'success', message: `已导入 ${data.rules.length} 条规则、${data.groups.length} 个分组` })
+
+        const parts = [`${data.rules.length} 条规则、${data.groups.length} 个分组`]
+
+        if (data.type === 'full' && Array.isArray(data.timeRecords)) {
+          await browser.runtime.sendMessage({
+            type: 'IMPORT_ALL_DATA',
+            timeRecords: data.timeRecords,
+            blockEvents: data.blockEvents ?? [],
+          })
+          parts.push(`${data.timeRecords.length} 条浏览记录`)
+        }
+
+        setImportStatus({ type: 'success', message: `已导入 ${parts.join('、')}` })
       } catch {
         setImportStatus({ type: 'error', message: '文件解析失败，请检查 JSON 格式' })
       }
@@ -168,22 +206,30 @@ export default function SettingsPanel({ settings, onSave, rules, groups, onSaveR
 
         <div className="border-t border-zinc-800 pt-5">
           <h3 className="text-sm font-medium text-zinc-300 mb-3">数据管理</h3>
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-3 flex-wrap">
             <button
-              onClick={handleExport}
+              onClick={handleExportConfig}
               className="text-sm px-4 py-2 bg-zinc-800 hover:bg-zinc-700 text-zinc-200 rounded-md transition-colors border border-zinc-700"
             >
-              导出配置
+              导出规则
+            </button>
+            <button
+              onClick={handleExportFull}
+              disabled={exporting}
+              className="text-sm px-4 py-2 bg-zinc-800 hover:bg-zinc-700 text-zinc-200 rounded-md transition-colors border border-zinc-700 disabled:opacity-50"
+            >
+              {exporting ? '导出中...' : '全量备份'}
             </button>
             <button
               onClick={() => fileInputRef.current?.click()}
               className="text-sm px-4 py-2 bg-zinc-800 hover:bg-zinc-700 text-zinc-200 rounded-md transition-colors border border-zinc-700"
             >
-              导入配置
+              导入
             </button>
             <input ref={fileInputRef} type="file" accept=".json" onChange={handleImport} className="hidden" />
           </div>
-          <p className="text-xs text-zinc-600 mt-2">导入会覆盖现有的规则、分组和设置</p>
+          <p className="text-xs text-zinc-600 mt-2">导出规则：仅规则、分组和设置 · 全量备份：含全部浏览记录与拦截事件</p>
+          <p className="text-xs text-zinc-600 mt-0.5">导入时自动识别类型，覆盖对应数据</p>
           {importStatus && (
             <div className={`text-xs mt-2 ${importStatus.type === 'success' ? 'text-green-400' : 'text-red-400'}`}>
               {importStatus.message}
