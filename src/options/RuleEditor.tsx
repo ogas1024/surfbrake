@@ -108,60 +108,60 @@ export default function RuleEditor({ rules, groups, onSave }: Props) {
 
   return (
     <div>
-      <div className="flex items-center justify-between mb-4">
-        <h2 className="text-lg font-semibold">站点规则</h2>
-        <button onClick={startAdd} className="text-sm px-3 py-1.5 bg-gray-900 hover:bg-gray-800 text-white rounded-lg transition-colors">
+      <div className="flex items-center justify-between mb-8">
+        <h2 className="text-xl font-semibold">站点规则</h2>
+        <button onClick={startAdd} className="text-sm px-4 py-2 bg-sand-900 hover:bg-sand-800 text-white rounded-xl transition-colors">
           添加规则
         </button>
       </div>
 
       {editingId && (
-        <div className="bg-white rounded-xl p-4 mb-4 border border-gray-200">
-          <div className="space-y-3">
+        <div className="bg-white rounded-2xl p-5 mb-4 border border-sand-200">
+          <div className="space-y-4">
             <div>
-              <label className="block text-xs text-gray-500 mb-1.5">匹配方式</label>
+              <label className="block text-xs text-sand-500 mb-2">匹配方式</label>
               <div className="flex gap-1.5">
                 {MATCH_MODES.map((m) => (
                   <button
                     key={m.value}
                     onClick={() => setMatchMode(m.value)}
-                    className={`text-xs px-3 py-1.5 rounded-lg transition-colors border ${
+                    className={`text-xs px-3 py-1.5 rounded-xl transition-colors border ${
                       matchMode === m.value
-                        ? 'bg-blue-50 text-blue-700 border-blue-200'
-                        : 'bg-white text-gray-500 border-gray-200 hover:text-gray-700 hover:border-gray-300'
+                        ? 'bg-terra-50 text-terra-500 border-terra-200'
+                        : 'bg-white text-sand-500 border-sand-300 hover:text-sand-700 hover:border-sand-400'
                     }`}
                   >
                     {m.label}
                   </button>
                 ))}
               </div>
-              <p className="text-[11px] text-gray-400 mt-1.5">{modeInfo.hint}</p>
+              <p className="text-[11px] text-sand-400 mt-1.5">{modeInfo.hint}</p>
             </div>
 
             <div>
-              <label className="block text-xs text-gray-500 mb-1">
+              <label className="block text-xs text-sand-500 mb-1.5">
                 {matchMode === 'regex' ? '正则表达式' : matchMode === 'prefix' ? 'URL 前缀' : '域名'}
               </label>
               <input
                 value={pattern}
                 onChange={(e) => setPattern(e.target.value)}
                 placeholder={modeInfo.placeholder}
-                className="w-full bg-white border border-gray-200 rounded-lg px-3 py-2 text-sm text-gray-900 placeholder-gray-300 focus:outline-none focus:border-blue-500 font-mono"
+                className="w-full bg-white border border-sand-300 rounded-xl px-3 py-2 text-sm text-sand-900 placeholder-sand-400 focus:outline-none focus:border-terra-400 font-mono"
                 autoFocus
               />
             </div>
 
             <div>
-              <label className="block text-xs text-gray-500 mb-1">匹配测试</label>
+              <label className="block text-xs text-sand-500 mb-1.5">匹配测试</label>
               <div className="flex items-center gap-2">
                 <input
                   value={testUrl}
                   onChange={(e) => setTestUrl(e.target.value)}
                   placeholder="输入 URL 测试是否匹配..."
-                  className="flex-1 bg-white border border-gray-200 rounded-lg px-3 py-2 text-sm text-gray-900 placeholder-gray-300 focus:outline-none focus:border-blue-500 font-mono"
+                  className="flex-1 bg-white border border-sand-300 rounded-xl px-3 py-2 text-sm text-sand-900 placeholder-sand-400 focus:outline-none focus:border-terra-400 font-mono"
                 />
                 {matchResult !== null && (
-                  <span className={`text-xs px-2 py-1 rounded-lg shrink-0 ${matchResult ? 'bg-green-50 text-green-600' : 'bg-red-50 text-red-500'}`}>
+                  <span className={`text-xs px-2.5 py-1 rounded-xl shrink-0 ${matchResult ? 'bg-emerald-50 text-emerald-600' : 'bg-red-50 text-red-500'}`}>
                     {matchResult ? '匹配' : '不匹配'}
                   </span>
                 )}
@@ -174,9 +174,9 @@ export default function RuleEditor({ rules, groups, onSave }: Props) {
                   type="checkbox"
                   checked={hasBudget}
                   onChange={(e) => setHasBudget(e.target.checked)}
-                  className="rounded border-gray-300 text-blue-600 focus:ring-blue-500"
+                  className="rounded border-sand-300 text-terra-400 focus:ring-terra-400"
                 />
-                <span className="text-sm text-gray-700">独立时间预算</span>
+                <span className="text-sm text-sand-700">独立时间预算</span>
               </label>
               {hasBudget && (
                 <div className="ml-6">
@@ -185,19 +185,19 @@ export default function RuleEditor({ rules, groups, onSave }: Props) {
                     value={budgetMinutes}
                     onChange={(e) => setBudgetMinutes(Math.max(1, parseInt(e.target.value) || 1))}
                     min={1}
-                    className="w-32 bg-white border border-gray-200 rounded-lg px-3 py-2 text-sm text-gray-900 focus:outline-none focus:border-blue-500"
+                    className="w-32 bg-white border border-sand-300 rounded-xl px-3 py-2 text-sm text-sand-900 focus:outline-none focus:border-terra-400"
                   />
-                  <span className="text-xs text-gray-400 ml-2">分钟/天</span>
+                  <span className="text-xs text-sand-400 ml-2">分钟/天</span>
                 </div>
               )}
             </div>
 
             <div>
-              <label className="block text-xs text-gray-500 mb-1">所属分组</label>
+              <label className="block text-xs text-sand-500 mb-1.5">所属分组</label>
               <select
                 value={groupId ?? ''}
                 onChange={(e) => setGroupId(e.target.value || null)}
-                className="w-full bg-white border border-gray-200 rounded-lg px-3 py-2 text-sm text-gray-900 focus:outline-none focus:border-blue-500"
+                className="w-full bg-white border border-sand-300 rounded-xl px-3 py-2 text-sm text-sand-900 focus:outline-none focus:border-terra-400"
               >
                 <option value="">不属于任何分组</option>
                 {groups.map((g) => (
@@ -209,10 +209,10 @@ export default function RuleEditor({ rules, groups, onSave }: Props) {
             </div>
 
             <div className="flex gap-2 pt-1">
-              <button onClick={save} className="text-sm px-3 py-1.5 bg-gray-900 hover:bg-gray-800 text-white rounded-lg transition-colors">
+              <button onClick={save} className="text-sm px-4 py-2 bg-sand-900 hover:bg-sand-800 text-white rounded-xl transition-colors">
                 保存
               </button>
-              <button onClick={() => setEditingId(null)} className="text-sm px-3 py-1.5 bg-white border border-gray-200 hover:bg-gray-50 text-gray-600 rounded-lg transition-colors">
+              <button onClick={() => setEditingId(null)} className="text-sm px-4 py-2 bg-white border border-sand-300 hover:bg-sand-50 text-sand-600 rounded-xl transition-colors">
                 取消
               </button>
             </div>
@@ -221,18 +221,18 @@ export default function RuleEditor({ rules, groups, onSave }: Props) {
       )}
 
       {rules.length === 0 && !editingId ? (
-        <p className="text-sm text-gray-400 py-4">还没有规则。添加站点来开始追踪和管控。</p>
+        <p className="text-sm text-sand-400 py-6">还没有规则。添加站点来开始追踪和管控。</p>
       ) : (
         <div className="space-y-2">
           {rules.map((r) => {
             const group = getGroupForRule(r)
             return (
-              <div key={r.id} className="flex items-center gap-3 bg-white rounded-xl border border-gray-200 px-4 py-3 group">
+              <div key={r.id} className="flex items-center gap-3 bg-white rounded-2xl border border-sand-200 px-5 py-3.5 group">
                 {group && <div className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: group.color }} />}
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-2">
-                    <span className="text-sm text-gray-800 font-mono truncate">{r.pattern}</span>
-                    <span className="text-[10px] text-gray-400 bg-gray-100 px-1.5 py-0.5 rounded shrink-0">
+                    <span className="text-sm text-sand-800 font-mono truncate">{r.pattern}</span>
+                    <span className="text-[10px] text-sand-400 bg-sand-100 px-1.5 py-0.5 rounded-lg shrink-0">
                       {modeLabels[r.matchMode]}
                     </span>
                   </div>
@@ -241,15 +241,15 @@ export default function RuleEditor({ rules, groups, onSave }: Props) {
                       <span className="text-xs text-amber-600">{r.dailyBudgetMinutes} 分钟</span>
                     )}
                     {group && (
-                      <span className="text-xs text-gray-400">{group.name}</span>
+                      <span className="text-xs text-sand-400">{group.name}</span>
                     )}
                   </div>
                 </div>
                 <div className="flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
-                  <button onClick={() => startEdit(r)} className="text-xs px-2 py-1 text-gray-400 hover:text-gray-700 transition-colors">
+                  <button onClick={() => startEdit(r)} className="text-xs px-2.5 py-1 text-sand-400 hover:text-sand-700 transition-colors">
                     编辑
                   </button>
-                  <button onClick={() => remove(r.id)} className="text-xs px-2 py-1 text-red-400 hover:text-red-500 transition-colors">
+                  <button onClick={() => remove(r.id)} className="text-xs px-2.5 py-1 text-red-400 hover:text-red-500 transition-colors">
                     删除
                   </button>
                 </div>

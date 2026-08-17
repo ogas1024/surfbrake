@@ -108,12 +108,12 @@ export default function SettingsPanel({ settings, onSave, rules, groups, onSaveR
 
   return (
     <div>
-      <h2 className="text-lg font-semibold mb-4">设置</h2>
+      <h2 className="text-xl font-semibold mb-8">设置</h2>
 
-      <div className="space-y-5">
+      <div className="space-y-6">
         <div className="grid grid-cols-2 gap-4">
           <div>
-            <label className="block text-xs text-gray-500 mb-1">自然日重置时间</label>
+            <label className="block text-xs text-sand-500 mb-1.5">自然日重置时间</label>
             <div className="flex items-center gap-2">
               <input
                 type="number"
@@ -121,117 +121,117 @@ export default function SettingsPanel({ settings, onSave, rules, groups, onSaveR
                 onChange={(e) => update({ dayResetHour: Math.max(0, Math.min(23, parseInt(e.target.value) || 0)) })}
                 min={0}
                 max={23}
-                className="w-20 bg-white border border-gray-200 rounded-lg px-3 py-2 text-sm text-gray-900 focus:outline-none focus:border-blue-500"
+                className="w-20 bg-white border border-sand-300 rounded-xl px-3 py-2 text-sm text-sand-900 focus:outline-none focus:border-terra-400"
               />
-              <span className="text-sm text-gray-400">点</span>
+              <span className="text-sm text-sand-400">点</span>
             </div>
-            <p className="text-xs text-gray-300 mt-1">每日预算在此时刻重置</p>
+            <p className="text-xs text-sand-400 mt-1">每日预算在此时刻重置</p>
           </div>
 
           <div>
-            <label className="block text-xs text-gray-500 mb-1">空闲判定阈值</label>
+            <label className="block text-xs text-sand-500 mb-1.5">空闲判定阈值</label>
             <div className="flex items-center gap-2">
               <input
                 type="number"
                 value={settings.idleThresholdSeconds}
                 onChange={(e) => update({ idleThresholdSeconds: Math.max(10, parseInt(e.target.value) || 60) })}
                 min={10}
-                className="w-20 bg-white border border-gray-200 rounded-lg px-3 py-2 text-sm text-gray-900 focus:outline-none focus:border-blue-500"
+                className="w-20 bg-white border border-sand-300 rounded-xl px-3 py-2 text-sm text-sand-900 focus:outline-none focus:border-terra-400"
               />
-              <span className="text-sm text-gray-400">秒</span>
+              <span className="text-sm text-sand-400">秒</span>
             </div>
-            <p className="text-xs text-gray-300 mt-1">无操作超过此时长暂停计时</p>
+            <p className="text-xs text-sand-400 mt-1">无操作超过此时长暂停计时</p>
           </div>
 
           <div>
-            <label className="block text-xs text-gray-500 mb-1">软摩擦冷却期</label>
+            <label className="block text-xs text-sand-500 mb-1.5">软摩擦冷却期</label>
             <div className="flex items-center gap-2">
               <input
                 type="number"
                 value={settings.softCooldownMinutes}
                 onChange={(e) => update({ softCooldownMinutes: Math.max(1, parseInt(e.target.value) || 1) })}
                 min={1}
-                className="w-20 bg-white border border-gray-200 rounded-lg px-3 py-2 text-sm text-gray-900 focus:outline-none focus:border-blue-500"
+                className="w-20 bg-white border border-sand-300 rounded-xl px-3 py-2 text-sm text-sand-900 focus:outline-none focus:border-terra-400"
               />
-              <span className="text-sm text-gray-400">分钟</span>
+              <span className="text-sm text-sand-400">分钟</span>
             </div>
-            <p className="text-xs text-gray-300 mt-1">同一站点不重复弹出呼吸引导</p>
+            <p className="text-xs text-sand-400 mt-1">同一站点不重复弹出呼吸引导</p>
           </div>
 
           <div>
-            <label className="block text-xs text-gray-500 mb-1">放行时长</label>
+            <label className="block text-xs text-sand-500 mb-1.5">放行时长</label>
             <div className="flex items-center gap-2">
               <input
                 type="number"
                 value={settings.passMinutes}
                 onChange={(e) => update({ passMinutes: Math.max(1, parseInt(e.target.value) || 1) })}
                 min={1}
-                className="w-20 bg-white border border-gray-200 rounded-lg px-3 py-2 text-sm text-gray-900 focus:outline-none focus:border-blue-500"
+                className="w-20 bg-white border border-sand-300 rounded-xl px-3 py-2 text-sm text-sand-900 focus:outline-none focus:border-terra-400"
               />
-              <span className="text-sm text-gray-400">分钟</span>
+              <span className="text-sm text-sand-400">分钟</span>
             </div>
-            <p className="text-xs text-gray-300 mt-1">通过硬门槛后的可用时间</p>
+            <p className="text-xs text-sand-400 mt-1">通过硬门槛后的可用时间</p>
           </div>
 
           <div>
-            <label className="block text-xs text-gray-500 mb-1">"离开"按钮行为</label>
+            <label className="block text-xs text-sand-500 mb-1.5">"离开"按钮行为</label>
             <select
               value={settings.leaveAction}
               onChange={(e) => update({ leaveAction: e.target.value as 'close' | 'newtab' })}
-              className="bg-white border border-gray-200 rounded-lg px-3 py-2 text-sm text-gray-900 focus:outline-none focus:border-blue-500"
+              className="bg-white border border-sand-300 rounded-xl px-3 py-2 text-sm text-sand-900 focus:outline-none focus:border-terra-400"
             >
               <option value="newtab">跳转到新标签页</option>
               <option value="close">关闭当前标签页</option>
             </select>
-            <p className="text-xs text-gray-300 mt-1">在拦截页面点击"离开"时的动作</p>
+            <p className="text-xs text-sand-400 mt-1">在拦截页面点击"离开"时的动作</p>
           </div>
         </div>
 
         <div>
-          <h3 className="text-sm font-medium text-gray-700 mb-3">硬门槛标语</h3>
+          <h3 className="text-sm font-medium text-sand-700 mb-3">硬门槛标语</h3>
           <div className="space-y-3">
             {sloganLabels.map((label, i) => (
               <div key={i}>
-                <label className="block text-xs text-gray-400 mb-1">{label}</label>
+                <label className="block text-xs text-sand-400 mb-1">{label}</label>
                 <textarea
                   value={settings.slogans[i]}
                   onChange={(e) => updateSlogan(i, e.target.value)}
                   rows={2}
-                  className="w-full bg-white border border-gray-200 rounded-lg px-3 py-2 text-sm text-gray-900 placeholder-gray-300 focus:outline-none focus:border-blue-500 resize-none"
+                  className="w-full bg-white border border-sand-300 rounded-xl px-3 py-2 text-sm text-sand-900 placeholder-sand-400 focus:outline-none focus:border-terra-400 resize-none"
                 />
               </div>
             ))}
           </div>
         </div>
 
-        <div className="border-t border-gray-100 pt-5">
-          <h3 className="text-sm font-medium text-gray-700 mb-3">数据管理</h3>
+        <div className="border-t border-sand-200 pt-6">
+          <h3 className="text-sm font-medium text-sand-700 mb-3">数据管理</h3>
           <div className="flex items-center gap-3 flex-wrap">
             <button
               onClick={handleExportConfig}
-              className="text-sm px-4 py-2 bg-white hover:bg-gray-50 text-gray-700 rounded-lg transition-colors border border-gray-200"
+              className="text-sm px-4 py-2 bg-white hover:bg-sand-50 text-sand-700 rounded-xl transition-colors border border-sand-300"
             >
               导出规则
             </button>
             <button
               onClick={handleExportFull}
               disabled={exporting}
-              className="text-sm px-4 py-2 bg-white hover:bg-gray-50 text-gray-700 rounded-lg transition-colors border border-gray-200 disabled:opacity-50"
+              className="text-sm px-4 py-2 bg-white hover:bg-sand-50 text-sand-700 rounded-xl transition-colors border border-sand-300 disabled:opacity-50"
             >
               {exporting ? '导出中...' : '全量备份'}
             </button>
             <button
               onClick={() => fileInputRef.current?.click()}
-              className="text-sm px-4 py-2 bg-white hover:bg-gray-50 text-gray-700 rounded-lg transition-colors border border-gray-200"
+              className="text-sm px-4 py-2 bg-white hover:bg-sand-50 text-sand-700 rounded-xl transition-colors border border-sand-300"
             >
               导入
             </button>
             <input ref={fileInputRef} type="file" accept=".json" onChange={handleImport} className="hidden" />
           </div>
-          <p className="text-xs text-gray-300 mt-2">导出规则：仅规则、分组和设置 · 全量备份：含全部浏览记录与拦截事件</p>
-          <p className="text-xs text-gray-300 mt-0.5">导入时自动识别类型，覆盖对应数据</p>
+          <p className="text-xs text-sand-400 mt-2">导出规则：仅规则、分组和设置 · 全量备份：含全部浏览记录与拦截事件</p>
+          <p className="text-xs text-sand-400 mt-0.5">导入时自动识别类型，覆盖对应数据</p>
           {importStatus && (
-            <div className={`text-xs mt-2 ${importStatus.type === 'success' ? 'text-green-600' : 'text-red-500'}`}>
+            <div className={`text-xs mt-2 ${importStatus.type === 'success' ? 'text-emerald-600' : 'text-red-500'}`}>
               {importStatus.message}
             </div>
           )}

@@ -40,18 +40,18 @@ function getDateList(days: number, resetHour: number): string[] {
 }
 
 const PIE_COLORS = [
-  '#6366f1', '#8b5cf6', '#ec4899', '#f43f5e',
-  '#f59e0b', '#10b981', '#06b6d4', '#3b82f6',
+  '#C96442', '#8B6CC1', '#D47580', '#D4A13A',
+  '#5BA884', '#6B8EBE', '#C4854C', '#7BA4A8',
 ]
 
 const CHART_TOOLTIP = {
-  backgroundColor: '#fff',
-  titleColor: '#111827',
-  bodyColor: '#6b7280',
-  borderColor: '#e5e7eb',
+  backgroundColor: '#FDFCFA',
+  titleColor: '#1B1A18',
+  bodyColor: '#6F6B65',
+  borderColor: '#E0DCD4',
   borderWidth: 1,
-  cornerRadius: 8,
-  padding: 8,
+  cornerRadius: 10,
+  padding: 10,
 } as const
 
 export default function Dashboard({ rules, groups, settings, onSaveRules }: Props) {
@@ -144,9 +144,9 @@ export default function Dashboard({ rules, groups, settings, onSaveRules }: Prop
 
   return (
     <div>
-      <h2 className="text-lg font-semibold mb-6">仪表盘</h2>
+      <h2 className="text-xl font-semibold mb-8">仪表盘</h2>
 
-      <div className="grid grid-cols-5 gap-3 mb-6">
+      <div className="grid grid-cols-5 gap-3 mb-8">
         <SummaryCard label="今日总时长" value={formatDuration(todayTotal)} />
         <SummaryCard label="今日站点数" value={`${todayStats.length}`} />
         <SummaryCard
@@ -158,33 +158,33 @@ export default function Dashboard({ rules, groups, settings, onSaveRules }: Prop
         <SummaryCard label="硬门槛 / 放行" value={`${hardCount} / ${passCount}`} sub={range === '7d' ? '近7天' : '近30天'} />
       </div>
 
-      <div className="grid grid-cols-5 gap-4 mb-6">
-        <section className="col-span-3 bg-white rounded-xl border border-gray-200 p-4">
-          <div className="flex items-center justify-between mb-3">
-            <h3 className="text-sm font-medium text-gray-700">今日用时排行</h3>
-            <span className="text-xs text-gray-400">{todayStats.length} 个站点</span>
+      <div className="grid grid-cols-5 gap-4 mb-8">
+        <section className="col-span-3 bg-white rounded-2xl border border-sand-200 p-5">
+          <div className="flex items-center justify-between mb-4">
+            <h3 className="text-sm font-medium text-sand-700">今日用时排行</h3>
+            <span className="text-xs text-sand-400">{todayStats.length} 个站点</span>
           </div>
           {todayStats.length > 0 ? (
-            <div className="space-y-2">
+            <div className="space-y-2.5">
               {todayStats.slice(0, 8).map((site) => {
                 const pct = todayTotal > 0 ? (site.seconds / todayTotal) * 100 : 0
                 const managed = hasMatchingRule(site.host, rules)
                 return (
-                  <div key={site.host} className="flex items-center gap-2 group">
-                    <span className="text-xs text-gray-600 w-28 truncate shrink-0">{site.host}</span>
-                    <div className="flex-1 h-4 bg-gray-100 rounded overflow-hidden">
+                  <div key={site.host} className="flex items-center gap-2.5 group">
+                    <span className="text-xs text-sand-600 w-28 truncate shrink-0">{site.host}</span>
+                    <div className="flex-1 h-4 bg-sand-100 rounded-lg overflow-hidden">
                       <div
-                        className="h-full bg-blue-400/60 rounded transition-all"
+                        className="h-full bg-terra-300/60 rounded-lg transition-all"
                         style={{ width: `${pct}%` }}
                       />
                     </div>
-                    <span className="text-[11px] text-gray-400 font-mono tabular-nums w-14 text-right shrink-0">
+                    <span className="text-[11px] text-sand-400 font-mono tabular-nums w-14 text-right shrink-0">
                       {formatDuration(site.seconds)}
                     </span>
                     {onSaveRules && !managed && (
                       <button
                         onClick={() => quickAdd(site.host)}
-                        className="text-[10px] text-blue-600 hover:text-blue-700 opacity-0 group-hover:opacity-100 transition-all shrink-0"
+                        className="text-[10px] text-terra-400 hover:text-terra-500 opacity-0 group-hover:opacity-100 transition-all shrink-0"
                         title={groups.length > 0 ? `加入「${groups[0].name}」` : '添加规则'}
                       >
                         +
@@ -195,12 +195,12 @@ export default function Dashboard({ rules, groups, settings, onSaveRules }: Prop
               })}
             </div>
           ) : (
-            <div className="text-sm text-gray-400 text-center py-8">暂无数据</div>
+            <div className="text-sm text-sand-400 text-center py-8">暂无数据</div>
           )}
         </section>
 
-        <section className="col-span-2 bg-white rounded-xl border border-gray-200 p-4">
-          <h3 className="text-sm font-medium text-gray-700 mb-3">今日分布</h3>
+        <section className="col-span-2 bg-white rounded-2xl border border-sand-200 p-5">
+          <h3 className="text-sm font-medium text-sand-700 mb-4">今日分布</h3>
           {topToday.length > 0 ? (
             <div style={{ height: 200, display: 'flex', justifyContent: 'center' }}>
               <Doughnut
@@ -208,7 +208,7 @@ export default function Dashboard({ rules, groups, settings, onSaveRules }: Prop
                   labels: [...topToday.map((s) => s.host), ...(otherToday > 0 ? ['其他'] : [])],
                   datasets: [{
                     data: [...topToday.map((s) => s.seconds), ...(otherToday > 0 ? [otherToday] : [])],
-                    backgroundColor: [...PIE_COLORS, '#e5e7eb'],
+                    backgroundColor: [...PIE_COLORS, '#E0DCD4'],
                     borderWidth: 0,
                   }],
                 }}
@@ -232,28 +232,28 @@ export default function Dashboard({ rules, groups, settings, onSaveRules }: Prop
               />
             </div>
           ) : (
-            <div className="text-sm text-gray-400 text-center py-8">暂无数据</div>
+            <div className="text-sm text-sand-400 text-center py-8">暂无数据</div>
           )}
         </section>
       </div>
 
       {groupStats.length > 0 && (
-        <section className="bg-white rounded-xl border border-gray-200 p-4 mb-6">
-          <h3 className="text-sm font-medium text-gray-700 mb-3">分组预算</h3>
-          <div className="grid gap-3">
+        <section className="bg-white rounded-2xl border border-sand-200 p-5 mb-8">
+          <h3 className="text-sm font-medium text-sand-700 mb-4">分组预算</h3>
+          <div className="grid gap-3.5">
             {groupStats.map(({ group, used, budget, pct }) => (
               <div key={group.id} className="flex items-center gap-4">
-                <div className="flex items-center gap-2 w-28 shrink-0">
+                <div className="flex items-center gap-2.5 w-28 shrink-0">
                   <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: group.color }} />
-                  <span className="text-sm text-gray-700 truncate">{group.name}</span>
+                  <span className="text-sm text-sand-700 truncate">{group.name}</span>
                 </div>
-                <div className="flex-1 h-3 bg-gray-100 rounded-full overflow-hidden">
+                <div className="flex-1 h-3 bg-sand-100 rounded-full overflow-hidden">
                   <div
-                    className={`h-full rounded-full transition-all ${pct >= 100 ? 'bg-red-500' : pct >= 80 ? 'bg-amber-500' : 'bg-blue-500'}`}
+                    className={`h-full rounded-full transition-all ${pct >= 100 ? 'bg-red-500' : pct >= 80 ? 'bg-amber-500' : 'bg-terra-400'}`}
                     style={{ width: `${pct}%` }}
                   />
                 </div>
-                <span className="text-xs text-gray-400 font-mono tabular-nums w-28 text-right shrink-0">
+                <span className="text-xs text-sand-400 font-mono tabular-nums w-28 text-right shrink-0">
                   {formatDuration(used)} / {formatDuration(budget)}
                 </span>
               </div>
@@ -262,16 +262,16 @@ export default function Dashboard({ rules, groups, settings, onSaveRules }: Prop
         </section>
       )}
 
-      <section className="bg-white rounded-xl border border-gray-200 p-4 mb-6">
-        <div className="flex items-center justify-between mb-3">
-          <h3 className="text-sm font-medium text-gray-700">浏览趋势</h3>
-          <div className="inline-flex bg-gray-100 rounded-lg p-0.5">
+      <section className="bg-white rounded-2xl border border-sand-200 p-5 mb-8">
+        <div className="flex items-center justify-between mb-4">
+          <h3 className="text-sm font-medium text-sand-700">浏览趋势</h3>
+          <div className="inline-flex bg-sand-200 rounded-xl p-0.5">
             {([['7d', '7天'], ['30d', '30天']] as const).map(([key, label]) => (
               <button
                 key={key}
                 onClick={() => setRange(key)}
-                className={`text-xs px-3 py-1 rounded-md transition-all ${
-                  range === key ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-400 hover:text-gray-600'
+                className={`text-xs px-3 py-1 rounded-lg transition-all ${
+                  range === key ? 'bg-white text-sand-900 shadow-sm' : 'text-sand-500 hover:text-sand-700'
                 }`}
               >
                 {label}
@@ -286,8 +286,8 @@ export default function Dashboard({ rules, groups, settings, onSaveRules }: Prop
               datasets: [{
                 label: '浏览时长（分钟）',
                 data: dailyTotals.map((s) => Math.round(s / 60)),
-                backgroundColor: '#93c5fd',
-                borderColor: '#3b82f6',
+                backgroundColor: '#EBC9B8',
+                borderColor: '#C96442',
                 borderWidth: 1,
                 borderRadius: 4,
               }],
@@ -307,11 +307,11 @@ export default function Dashboard({ rules, groups, settings, onSaveRules }: Prop
               scales: {
                 x: {
                   grid: { display: false },
-                  ticks: { color: '#9ca3af', font: { size: 10 }, maxRotation: range === '30d' ? 45 : 0 },
+                  ticks: { color: '#9B9690', font: { size: 10 }, maxRotation: range === '30d' ? 45 : 0 },
                 },
                 y: {
-                  grid: { color: '#f3f4f6' },
-                  ticks: { color: '#9ca3af', font: { size: 10 }, callback: (v) => `${v}m` },
+                  grid: { color: '#EFECE5' },
+                  ticks: { color: '#9B9690', font: { size: 10 }, callback: (v) => `${v}m` },
                   beginAtZero: true,
                 },
               },
@@ -320,8 +320,8 @@ export default function Dashboard({ rules, groups, settings, onSaveRules }: Prop
         </div>
       </section>
 
-      <section className="bg-white rounded-xl border border-gray-200 p-4">
-        <h3 className="text-sm font-medium text-gray-700 mb-3">活跃日历</h3>
+      <section className="bg-white rounded-2xl border border-sand-200 p-5">
+        <h3 className="text-sm font-medium text-sand-700 mb-4">活跃日历</h3>
         <ContributionCalendar dailyMap={calendarDailyMap} resetHour={settings.dayResetHour} />
       </section>
     </div>
@@ -330,10 +330,10 @@ export default function Dashboard({ rules, groups, settings, onSaveRules }: Prop
 
 function SummaryCard({ label, value, sub, valueColor }: { label: string; value: string; sub?: string; valueColor?: string }) {
   return (
-    <div className="bg-white rounded-xl border border-gray-200 p-3">
-      <div className="text-xs text-gray-400 mb-1">{label}</div>
-      <div className={`text-xl font-bold tabular-nums ${valueColor ?? 'text-gray-900'}`}>{value}</div>
-      {sub && <div className="text-[10px] text-gray-300 mt-0.5">{sub}</div>}
+    <div className="bg-white rounded-2xl border border-sand-200 p-4">
+      <div className="text-xs text-sand-400 mb-1.5">{label}</div>
+      <div className={`text-xl font-bold tabular-nums ${valueColor ?? 'text-sand-900'}`}>{value}</div>
+      {sub && <div className="text-[10px] text-sand-400 mt-1">{sub}</div>}
     </div>
   )
 }
@@ -357,12 +357,12 @@ function ContributionCalendar({ dailyMap, resetHour }: { dailyMap: Map<string, n
   const maxSeconds = Math.max(1, ...cells.map((c) => c.seconds))
 
   function getColor(seconds: number): string {
-    if (seconds === 0) return '#f3f4f6'
+    if (seconds === 0) return '#EFECE5'
     const ratio = seconds / maxSeconds
-    if (ratio < 0.25) return '#dbeafe'
-    if (ratio < 0.5) return '#93c5fd'
-    if (ratio < 0.75) return '#3b82f6'
-    return '#1d4ed8'
+    if (ratio < 0.25) return '#F5E8E1'
+    if (ratio < 0.5) return '#EBC9B8'
+    if (ratio < 0.75) return '#DA8F6E'
+    return '#C96442'
   }
 
   const weeks: { date: string; seconds: number; dow: number }[][] = []
@@ -405,7 +405,7 @@ function ContributionCalendar({ dailyMap, resetHour }: { dailyMap: Map<string, n
               return (
                 <div
                   key={`${label}-${col}`}
-                  className="text-[9px] text-gray-400"
+                  className="text-[9px] text-sand-400"
                   style={{ width: span * (cellSize + gap), flexShrink: 0 }}
                 >
                   {label}
@@ -417,7 +417,7 @@ function ContributionCalendar({ dailyMap, resetHour }: { dailyMap: Map<string, n
           <div className="flex" style={{ gap }}>
             <div className="flex flex-col" style={{ gap, marginRight: 4 }}>
               {dayLabels.map((label, i) => (
-                <div key={i} style={{ height: cellSize, fontSize: 9, lineHeight: `${cellSize}px` }} className="text-gray-300 text-right w-3">
+                <div key={i} style={{ height: cellSize, fontSize: 9, lineHeight: `${cellSize}px` }} className="text-sand-400 text-right w-3">
                   {label}
                 </div>
               ))}
@@ -443,7 +443,7 @@ function ContributionCalendar({ dailyMap, resetHour }: { dailyMap: Map<string, n
       </div>
 
       <div className="flex items-center justify-end gap-1 mt-2">
-        <span className="text-[9px] text-gray-400">少</span>
+        <span className="text-[9px] text-sand-400">少</span>
         {[0, 0.25, 0.5, 0.75, 1].map((r, i) => (
           <div
             key={i}
@@ -451,7 +451,7 @@ function ContributionCalendar({ dailyMap, resetHour }: { dailyMap: Map<string, n
             style={{ width: 10, height: 10, backgroundColor: getColor(r * maxSeconds) }}
           />
         ))}
-        <span className="text-[9px] text-gray-400">多</span>
+        <span className="text-[9px] text-sand-400">多</span>
       </div>
     </div>
   )

@@ -28,18 +28,18 @@ function getDateNDaysAgo(n: number, resetHour: number): string {
 }
 
 const TOP_COLORS = [
-  '#6366f1', '#8b5cf6', '#ec4899', '#f43f5e',
-  '#f59e0b', '#10b981', '#06b6d4', '#3b82f6',
+  '#C96442', '#8B6CC1', '#D47580', '#D4A13A',
+  '#5BA884', '#6B8EBE', '#C4854C', '#7BA4A8',
 ]
 
 const CHART_TOOLTIP = {
-  backgroundColor: '#fff',
-  titleColor: '#111827',
-  bodyColor: '#6b7280',
-  borderColor: '#e5e7eb',
+  backgroundColor: '#FDFCFA',
+  titleColor: '#1B1A18',
+  bodyColor: '#6F6B65',
+  borderColor: '#E0DCD4',
   borderWidth: 1,
-  cornerRadius: 8,
-  padding: 8,
+  cornerRadius: 10,
+  padding: 10,
 } as const
 
 export default function Habits({ settings }: Props) {
@@ -109,15 +109,15 @@ export default function Habits({ settings }: Props) {
 
   return (
     <div>
-      <div className="flex items-center justify-between mb-6">
-        <h2 className="text-lg font-semibold">习惯分析</h2>
-        <div className="inline-flex bg-gray-100 rounded-lg p-0.5">
+      <div className="flex items-center justify-between mb-8">
+        <h2 className="text-xl font-semibold">习惯分析</h2>
+        <div className="inline-flex bg-sand-200 rounded-xl p-0.5">
           {([['7d', '近7天'], ['30d', '近30天']] as const).map(([key, label]) => (
             <button
               key={key}
               onClick={() => setRange(key)}
-              className={`text-xs px-3 py-1 rounded-md transition-all ${
-                range === key ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-400 hover:text-gray-600'
+              className={`text-xs px-3 py-1 rounded-lg transition-all ${
+                range === key ? 'bg-white text-sand-900 shadow-sm' : 'text-sand-500 hover:text-sand-700'
               }`}
             >
               {label}
@@ -126,16 +126,16 @@ export default function Habits({ settings }: Props) {
         </div>
       </div>
 
-      <div className="grid grid-cols-4 gap-3 mb-6">
+      <div className="grid grid-cols-4 gap-3 mb-8">
         <StatCard label="总浏览时间" value={formatDuration(totalSeconds)} />
         <StatCard label="日均浏览" value={formatDuration(avgDaily)} />
         <StatCard label="活跃天数" value={`${activeDays} 天`} />
         <StatCard label="访问站点" value={`${uniqueSites} 个`} />
       </div>
 
-      <div className="grid grid-cols-2 gap-4 mb-6">
-        <section className="bg-white rounded-xl border border-gray-200 p-4">
-          <h3 className="text-sm font-medium text-gray-700 mb-4">TOP 8 站点</h3>
+      <div className="grid grid-cols-2 gap-4 mb-8">
+        <section className="bg-white rounded-2xl border border-sand-200 p-5">
+          <h3 className="text-sm font-medium text-sand-700 mb-4">TOP 8 站点</h3>
           {topSites.length > 0 ? (
             <div className="space-y-2.5">
               {topSites.map(([host, seconds], i) => {
@@ -146,14 +146,14 @@ export default function Habits({ settings }: Props) {
                       className="w-2 h-2 rounded-full shrink-0"
                       style={{ backgroundColor: TOP_COLORS[i] }}
                     />
-                    <span className="text-xs text-gray-600 w-32 truncate shrink-0">{host}</span>
-                    <div className="flex-1 h-3 bg-gray-100 rounded overflow-hidden">
+                    <span className="text-xs text-sand-600 w-32 truncate shrink-0">{host}</span>
+                    <div className="flex-1 h-3 bg-sand-100 rounded-lg overflow-hidden">
                       <div
-                        className="h-full rounded"
+                        className="h-full rounded-lg"
                         style={{ width: `${pct}%`, backgroundColor: TOP_COLORS[i] }}
                       />
                     </div>
-                    <span className="text-[11px] text-gray-400 font-mono tabular-nums w-14 text-right shrink-0">
+                    <span className="text-[11px] text-sand-400 font-mono tabular-nums w-14 text-right shrink-0">
                       {formatDuration(seconds)}
                     </span>
                   </div>
@@ -161,12 +161,12 @@ export default function Habits({ settings }: Props) {
               })}
             </div>
           ) : (
-            <div className="text-sm text-gray-400 text-center py-8">暂无数据</div>
+            <div className="text-sm text-sand-400 text-center py-8">暂无数据</div>
           )}
         </section>
 
-        <section className="bg-white rounded-xl border border-gray-200 p-4">
-          <h3 className="text-sm font-medium text-gray-700 mb-4">时间分布</h3>
+        <section className="bg-white rounded-2xl border border-sand-200 p-5">
+          <h3 className="text-sm font-medium text-sand-700 mb-4">时间分布</h3>
           {topSites.length > 0 ? (
             <div style={{ height: 200, display: 'flex', justifyContent: 'center' }}>
               <Doughnut
@@ -174,9 +174,8 @@ export default function Habits({ settings }: Props) {
                   labels: topSites.map(([h]) => h),
                   datasets: [{
                     data: topSites.map(([, s]) => s),
-                    backgroundColor: TOP_COLORS.map((c) => c + 'cc'),
-                    borderColor: TOP_COLORS,
-                    borderWidth: 1,
+                    backgroundColor: TOP_COLORS,
+                    borderWidth: 0,
                   }],
                 }}
                 options={{
@@ -198,14 +197,14 @@ export default function Habits({ settings }: Props) {
               />
             </div>
           ) : (
-            <div className="text-sm text-gray-400 text-center py-8">暂无数据</div>
+            <div className="text-sm text-sand-400 text-center py-8">暂无数据</div>
           )}
         </section>
       </div>
 
       {siteDailyData.length > 0 && dailySorted.length > 1 && (
-        <section className="bg-white rounded-xl border border-gray-200 p-4 mb-6">
-          <h3 className="text-sm font-medium text-gray-700 mb-3">TOP 5 站点趋势</h3>
+        <section className="bg-white rounded-2xl border border-sand-200 p-5 mb-8">
+          <h3 className="text-sm font-medium text-sand-700 mb-4">TOP 5 站点趋势</h3>
           <div style={{ height: 200 }}>
             <Bar
               data={{
@@ -216,7 +215,7 @@ export default function Habits({ settings }: Props) {
                   backgroundColor: TOP_COLORS[i] + '80',
                   borderColor: TOP_COLORS[i],
                   borderWidth: 1,
-                  borderRadius: 3,
+                  borderRadius: 4,
                 })),
               }}
               options={{
@@ -225,7 +224,7 @@ export default function Habits({ settings }: Props) {
                 plugins: {
                   legend: {
                     position: 'bottom',
-                    labels: { color: '#6b7280', font: { size: 10 }, boxWidth: 10, padding: 12 },
+                    labels: { color: '#6F6B65', font: { size: 10 }, boxWidth: 10, padding: 12 },
                   },
                   tooltip: {
                     ...CHART_TOOLTIP,
@@ -238,12 +237,12 @@ export default function Habits({ settings }: Props) {
                   x: {
                     stacked: true,
                     grid: { display: false },
-                    ticks: { color: '#9ca3af', font: { size: 10 }, maxRotation: range === '30d' ? 45 : 0 },
+                    ticks: { color: '#9B9690', font: { size: 10 }, maxRotation: range === '30d' ? 45 : 0 },
                   },
                   y: {
                     stacked: true,
-                    grid: { color: '#f3f4f6' },
-                    ticks: { color: '#9ca3af', font: { size: 10 }, callback: (v) => `${v}m` },
+                    grid: { color: '#EFECE5' },
+                    ticks: { color: '#9B9690', font: { size: 10 }, callback: (v) => `${v}m` },
                     beginAtZero: true,
                   },
                 },
@@ -254,15 +253,15 @@ export default function Habits({ settings }: Props) {
       )}
 
       <div className="grid grid-cols-2 gap-4">
-        <section className="bg-white rounded-xl border border-gray-200 p-4">
-          <h3 className="text-sm font-medium text-gray-500 mb-1">最繁忙的一天</h3>
-          <div className="text-2xl font-bold text-blue-600 tabular-nums">{formatDuration(busiestDay)}</div>
-          {busiestDate && <div className="text-xs text-gray-400 mt-1">{busiestDate}</div>}
+        <section className="bg-white rounded-2xl border border-sand-200 p-5">
+          <h3 className="text-sm font-medium text-sand-500 mb-1.5">最繁忙的一天</h3>
+          <div className="text-2xl font-bold text-terra-400 tabular-nums">{formatDuration(busiestDay)}</div>
+          {busiestDate && <div className="text-xs text-sand-400 mt-1">{busiestDate}</div>}
         </section>
-        <section className="bg-white rounded-xl border border-gray-200 p-4">
-          <h3 className="text-sm font-medium text-gray-500 mb-1">最安静的一天</h3>
+        <section className="bg-white rounded-2xl border border-sand-200 p-5">
+          <h3 className="text-sm font-medium text-sand-500 mb-1.5">最安静的一天</h3>
           <div className="text-2xl font-bold text-emerald-600 tabular-nums">{formatDuration(quietestDay)}</div>
-          {quietestDate && <div className="text-xs text-gray-400 mt-1">{quietestDate}</div>}
+          {quietestDate && <div className="text-xs text-sand-400 mt-1">{quietestDate}</div>}
         </section>
       </div>
     </div>
@@ -271,9 +270,9 @@ export default function Habits({ settings }: Props) {
 
 function StatCard({ label, value }: { label: string; value: string }) {
   return (
-    <div className="bg-white rounded-xl border border-gray-200 p-3">
-      <div className="text-xs text-gray-400 mb-1">{label}</div>
-      <div className="text-lg font-bold text-gray-900 tabular-nums">{value}</div>
+    <div className="bg-white rounded-2xl border border-sand-200 p-4">
+      <div className="text-xs text-sand-400 mb-1.5">{label}</div>
+      <div className="text-lg font-bold text-sand-900 tabular-nums">{value}</div>
     </div>
   )
 }

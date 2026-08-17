@@ -75,37 +75,37 @@ export default function Records({ settings, rules, groups, onSaveRules, onNaviga
 
   return (
     <div>
-      <div className="flex items-center justify-between mb-6">
-        <h2 className="text-lg font-semibold">浏览记录</h2>
+      <div className="flex items-center justify-between mb-8">
+        <h2 className="text-xl font-semibold">浏览记录</h2>
         <div className="flex items-center gap-3">
           <input
             type="text"
             placeholder="搜索站点..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="text-sm bg-white border border-gray-200 rounded-lg px-3 py-1.5 text-gray-900 placeholder-gray-300 w-40 focus:outline-none focus:border-blue-500"
+            className="text-sm bg-white border border-sand-300 rounded-xl px-3 py-1.5 text-sand-900 placeholder-sand-400 w-40 focus:outline-none focus:border-terra-400"
           />
           <input
             type="date"
             value={date}
             onChange={(e) => setDate(e.target.value)}
-            className="text-sm bg-white border border-gray-200 rounded-lg px-3 py-1.5 text-gray-900 focus:outline-none focus:border-blue-500"
+            className="text-sm bg-white border border-sand-300 rounded-xl px-3 py-1.5 text-sand-900 focus:outline-none focus:border-terra-400"
           />
         </div>
       </div>
 
       {addingHost && (
-        <div className="bg-white rounded-xl p-4 mb-4 border border-blue-200">
-          <div className="text-sm text-gray-700 mb-3">
-            将 <span className="font-mono text-blue-600">{addingHost}</span> 加入规则
+        <div className="bg-white rounded-2xl p-5 mb-4 border border-terra-200">
+          <div className="text-sm text-sand-700 mb-3">
+            将 <span className="font-mono text-terra-400">{addingHost}</span> 加入规则
           </div>
           <div className="flex items-center gap-4 flex-wrap">
             <div className="flex items-center gap-2">
-              <label className="text-xs text-gray-500">分组</label>
+              <label className="text-xs text-sand-500">分组</label>
               <select
                 value={addGroupId ?? ''}
                 onChange={(e) => setAddGroupId(e.target.value || null)}
-                className="text-sm bg-white border border-gray-200 rounded-lg px-2 py-1 text-gray-700 focus:outline-none focus:border-blue-500"
+                className="text-sm bg-white border border-sand-300 rounded-xl px-2 py-1 text-sand-700 focus:outline-none focus:border-terra-400"
               >
                 <option value="">无</option>
                 {groups.map((g) => (
@@ -118,9 +118,9 @@ export default function Records({ settings, rules, groups, onSaveRules, onNaviga
                 type="checkbox"
                 checked={addBudget}
                 onChange={(e) => setAddBudget(e.target.checked)}
-                className="rounded border-gray-300 text-blue-600 focus:ring-blue-500"
+                className="rounded border-sand-300 text-terra-400 focus:ring-terra-400"
               />
-              <span className="text-xs text-gray-500">独立预算</span>
+              <span className="text-xs text-sand-500">独立预算</span>
             </label>
             {addBudget && (
               <div className="flex items-center gap-1">
@@ -129,62 +129,62 @@ export default function Records({ settings, rules, groups, onSaveRules, onNaviga
                   value={addBudgetMinutes}
                   onChange={(e) => setAddBudgetMinutes(Math.max(1, parseInt(e.target.value) || 1))}
                   min={1}
-                  className="w-16 text-sm bg-white border border-gray-200 rounded-lg px-2 py-1 text-gray-900 focus:outline-none focus:border-blue-500"
+                  className="w-16 text-sm bg-white border border-sand-300 rounded-xl px-2 py-1 text-sand-900 focus:outline-none focus:border-terra-400"
                 />
-                <span className="text-xs text-gray-400">分钟</span>
+                <span className="text-xs text-sand-400">分钟</span>
               </div>
             )}
             <div className="flex gap-2 ml-auto">
-              <button onClick={confirmQuickAdd} className="text-xs px-3 py-1.5 bg-gray-900 hover:bg-gray-800 text-white rounded-lg transition-colors">
+              <button onClick={confirmQuickAdd} className="text-xs px-3 py-1.5 bg-sand-900 hover:bg-sand-800 text-white rounded-xl transition-colors">
                 添加
               </button>
-              <button onClick={() => setAddingHost(null)} className="text-xs px-3 py-1.5 bg-white border border-gray-200 hover:bg-gray-50 text-gray-600 rounded-lg transition-colors">
+              <button onClick={() => setAddingHost(null)} className="text-xs px-3 py-1.5 bg-white border border-sand-300 hover:bg-sand-50 text-sand-600 rounded-xl transition-colors">
                 取消
               </button>
             </div>
           </div>
           {groups.length === 0 && (
-            <div className="text-xs text-gray-400 mt-2">
+            <div className="text-xs text-sand-400 mt-2">
               还没有分组，
-              <button onClick={() => onNavigate('groups')} className="text-blue-600 hover:text-blue-700">去创建</button>
+              <button onClick={() => onNavigate('groups')} className="text-terra-400 hover:text-terra-500">去创建</button>
             </div>
           )}
         </div>
       )}
 
-      <div className="bg-white rounded-xl border border-gray-200 overflow-hidden">
-        <div className="flex items-center justify-between px-4 py-3 border-b border-gray-100">
-          <span className="text-sm text-gray-500">
+      <div className="bg-white rounded-2xl border border-sand-200 overflow-hidden">
+        <div className="flex items-center justify-between px-5 py-3 border-b border-sand-100">
+          <span className="text-sm text-sand-500">
             {isToday ? '今日' : date} · {filtered.length} 个站点
           </span>
-          <span className="text-sm text-gray-500">总计 {formatDuration(totalSeconds)}</span>
+          <span className="text-sm text-sand-500">总计 {formatDuration(totalSeconds)}</span>
         </div>
 
         {filtered.length > 0 ? (
-          <div className="divide-y divide-gray-50">
+          <div className="divide-y divide-sand-50">
             {filtered.map((site, i) => {
               const managed = hasRule(site.host)
               return (
-                <div key={site.host} className="flex items-center gap-4 px-4 py-2.5 hover:bg-gray-50 transition-colors group">
-                  <span className="text-xs text-gray-300 w-6 text-right tabular-nums">{i + 1}</span>
-                  <span className="text-sm text-gray-700 w-44 truncate shrink-0">{site.host}</span>
-                  {managed && <span className="text-[10px] text-blue-600 bg-blue-50 px-1.5 py-0.5 rounded shrink-0">已管控</span>}
-                  <div className="flex-1 h-4 bg-gray-100 rounded overflow-hidden">
+                <div key={site.host} className="flex items-center gap-4 px-5 py-2.5 hover:bg-sand-50 transition-colors group">
+                  <span className="text-xs text-sand-400 w-6 text-right tabular-nums">{i + 1}</span>
+                  <span className="text-sm text-sand-700 w-44 truncate shrink-0">{site.host}</span>
+                  {managed && <span className="text-[10px] text-terra-400 bg-terra-50 px-1.5 py-0.5 rounded-lg shrink-0">已管控</span>}
+                  <div className="flex-1 h-4 bg-sand-100 rounded-lg overflow-hidden">
                     <div
-                      className="h-full bg-blue-400/50 rounded transition-all"
+                      className="h-full bg-terra-300/50 rounded-lg transition-all"
                       style={{ width: `${(site.seconds / maxSeconds) * 100}%` }}
                     />
                   </div>
-                  <span className="text-xs text-gray-400 font-mono tabular-nums w-20 text-right shrink-0">
+                  <span className="text-xs text-sand-400 font-mono tabular-nums w-20 text-right shrink-0">
                     {formatDuration(site.seconds)}
                   </span>
-                  <span className="text-xs text-gray-300 w-10 text-right tabular-nums">
+                  <span className="text-xs text-sand-400 w-10 text-right tabular-nums">
                     {totalSeconds > 0 ? `${Math.round((site.seconds / totalSeconds) * 100)}%` : ''}
                   </span>
                   {!managed && (
                     <button
                       onClick={() => startQuickAdd(site.host)}
-                      className="text-xs text-blue-600 hover:text-blue-700 opacity-0 group-hover:opacity-100 transition-all shrink-0"
+                      className="text-xs text-terra-400 hover:text-terra-500 opacity-0 group-hover:opacity-100 transition-all shrink-0"
                     >
                       + 规则
                     </button>
@@ -194,7 +194,7 @@ export default function Records({ settings, rules, groups, onSaveRules, onNaviga
             })}
           </div>
         ) : (
-          <div className="text-center text-gray-400 text-sm py-12">暂无浏览记录</div>
+          <div className="text-center text-sand-400 text-sm py-12">暂无浏览记录</div>
         )}
       </div>
     </div>

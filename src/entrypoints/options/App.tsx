@@ -54,16 +54,16 @@ export default function App() {
   const [settings, saveSettings] = useSettings()
 
   return (
-    <div className="min-h-screen bg-gray-50 text-gray-900 flex">
-      <nav className="w-52 shrink-0 bg-white border-r border-gray-200 p-4 flex flex-col gap-6 fixed h-screen overflow-y-auto">
-        <div className="flex items-center gap-2 px-2 pt-1 pb-2">
-          <h1 className="text-base font-bold tracking-tight">SurfBrake</h1>
-          <span className="text-[10px] text-gray-400 bg-gray-100 px-1.5 py-0.5 rounded">v0.2</span>
+    <div className="min-h-screen bg-sand-100 text-sand-900 flex">
+      <nav className="w-56 shrink-0 bg-sand-50 border-r border-sand-200 p-5 flex flex-col gap-7 fixed h-screen overflow-y-auto">
+        <div className="px-2 pt-1 pb-3">
+          <h1 className="text-lg font-semibold tracking-tight text-sand-900">SurfBrake</h1>
+          <span className="text-[10px] text-sand-400">v0.2</span>
         </div>
 
         {NAV.map((section) => (
           <div key={section.title}>
-            <div className="text-[10px] font-medium text-gray-400 uppercase tracking-wider px-2 mb-1.5">
+            <div className="text-[10px] font-medium text-sand-400 uppercase tracking-widest px-2 mb-2">
               {section.title}
             </div>
             <div className="space-y-0.5">
@@ -71,13 +71,13 @@ export default function App() {
                 <button
                   key={item.id}
                   onClick={() => setActivePage(item.id)}
-                  className={`w-full text-left text-sm px-3 py-1.5 rounded-lg transition-colors flex items-center gap-2 ${
+                  className={`w-full text-left text-sm px-3 py-2 rounded-xl transition-colors flex items-center gap-2.5 ${
                     activePage === item.id
-                      ? 'bg-blue-50 text-blue-700 font-medium'
-                      : 'text-gray-500 hover:text-gray-900 hover:bg-gray-50'
+                      ? 'bg-terra-50 text-terra-500 font-medium'
+                      : 'text-sand-500 hover:text-sand-800 hover:bg-sand-100'
                   }`}
                 >
-                  <svg viewBox="0 0 14 14" className="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+                  <svg viewBox="0 0 14 14" className="w-4 h-4 shrink-0" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
                     <path d={ICONS[item.id]} />
                   </svg>
                   {item.label}
@@ -88,8 +88,8 @@ export default function App() {
         ))}
       </nav>
 
-      <main className="flex-1 ml-52 min-h-screen">
-        <div className="max-w-4xl mx-auto py-8 px-8">
+      <main className="flex-1 ml-56 min-h-screen">
+        <div className="max-w-4xl mx-auto py-10 px-10">
           {activePage === 'dashboard' && <Dashboard rules={rules} groups={groups} settings={settings} onSaveRules={saveRules} />}
           {activePage === 'records' && <Records settings={settings} rules={rules} groups={groups} onSaveRules={saveRules} onNavigate={setActivePage} />}
           {activePage === 'habits' && <Habits settings={settings} />}
