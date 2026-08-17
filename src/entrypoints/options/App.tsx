@@ -9,6 +9,15 @@ import Habits from '../../options/Habits'
 
 type Page = 'dashboard' | 'records' | 'habits' | 'groups' | 'rules' | 'settings'
 
+const ICONS: Record<Page, string> = {
+  dashboard: 'M2 2h4v4H2zM8 2h4v4H8zM2 8h4v4H2zM8 8h4v4H8z',
+  records: 'M7 1a6 6 0 100 12A6 6 0 007 1zM7 4v3.5l2.5 1.5',
+  habits: 'M1 11l3-4 3 2 3-5 3 3',
+  groups: 'M1 3.5l2-2h4l1 2h4.5v9H1z',
+  rules: 'M7 1.5L2 4v3c0 2.8 2.2 5.2 5 6 2.8-.8 5-3.2 5-6V4z',
+  settings: 'M7 4a3 3 0 100 6 3 3 0 000-6zM7 1v2m0 8v2M1 7h2m8 0h2',
+}
+
 interface NavSection {
   title: string
   items: { id: Page; label: string }[]
@@ -62,12 +71,15 @@ export default function App() {
                 <button
                   key={item.id}
                   onClick={() => setActivePage(item.id)}
-                  className={`w-full text-left text-sm px-3 py-1.5 rounded-md transition-colors ${
+                  className={`w-full text-left text-sm px-3 py-1.5 rounded-md transition-colors flex items-center gap-2 ${
                     activePage === item.id
                       ? 'bg-indigo-500/15 text-indigo-400 font-medium'
                       : 'text-zinc-400 hover:text-zinc-200 hover:bg-zinc-800/50'
                   }`}
                 >
+                  <svg viewBox="0 0 14 14" className="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+                    <path d={ICONS[item.id]} />
+                  </svg>
                   {item.label}
                 </button>
               ))}
