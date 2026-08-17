@@ -37,6 +37,7 @@ export default defineContentScript({
         case 'SHOW_SOFT':
           if (getCurrentMode() !== 'soft') {
             showSoftFriction(message.stats as BudgetStats)
+            reportIdle(true)
           }
           break
         case 'SHOW_HARD':
@@ -46,10 +47,12 @@ export default defineContentScript({
               message.passCount,
               message.slogans,
             )
+            reportIdle(true)
           }
           break
         case 'UNBLOCK':
           dismiss()
+          reportIdle(false)
           break
         case 'PING':
           return Promise.resolve('pong')

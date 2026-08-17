@@ -310,6 +310,7 @@ export function dismiss() {
     hostElement.remove()
   }
   observer?.disconnect()
+  browser.runtime.sendMessage({ type: 'IDLE_STATE', idle: false }).catch(() => {})
 }
 
 export function getCurrentMode(): 'soft' | 'hard' | null {
