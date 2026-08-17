@@ -83,7 +83,7 @@ export default function App() {
           {activePage === 'habits' && <Habits settings={settings} />}
           {activePage === 'groups' && <GroupManager groups={groups} onSave={saveGroups} />}
           {activePage === 'rules' && <RuleEditor rules={rules} groups={groups} onSave={saveRules} />}
-          {activePage === 'settings' && <SettingsPanel settings={settings} onSave={saveSettings} />}
+          {activePage === 'settings' && <SettingsPanel settings={settings} onSave={saveSettings} rules={rules} groups={groups} onSaveRules={saveRules} onSaveGroups={saveGroups} />}
         </div>
       </main>
     </div>

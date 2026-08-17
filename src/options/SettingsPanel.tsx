@@ -1,11 +1,26 @@
-import type { Settings } from '../shared/types'
+import { useRef, useState } from 'react'
+import type { Settings, SiteRule, Group } from '../shared/types'
+import { DEFAULT_SETTINGS } from '../shared/types'
 
 interface Props {
   settings: Settings
   onSave: (settings: Settings) => void
+  rules: SiteRule[]
+  groups: Group[]
+  onSaveRules: (rules: SiteRule[]) => void
+  onSaveGroups: (groups: Group[]) => void
 }
 
-export default function SettingsPanel({ settings, onSave }: Props) {
+interface ExportData {
+  version: 1
+  rules: SiteRule[]
+  groups: Group[]
+  settings: Settings
+}
+
+export default function SettingsPanel({ settings, onSave, rules, groups, onSaveRules, onSaveGroups }: Props) {
+  const fileInputRef = useRef<HTMLInputElement>(null)
+  const [importStatus, setImportStatus] = useState<{ type: 'success' | 'error'; message: string } | null>(null)
   function update(partial: Partial<Settings>) {
     onSave({ ...settings, ...partial })
   }
@@ -17,6 +32,41 @@ export default function SettingsPanel({ settings, onSave }: Props) {
   }
 
   const sloganLabels = ['第一轮：待办提醒', '第二轮：机会成本', '第三轮：意图确认']
+
+  function handleExport() {
+    const data: ExportData = { version: 1, rules, groups, settings }
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' })
+    const url = URL.createObjectURL(blob)
+    const a = document.createElement('a')
+    a.href = url
+    a.download = `surfbrake-config-${new Date().toISOString().slice(0, 10)}.json`
+    a.click()
+    URL.revokeObjectURL(url)
+  }
+
+  function handleImport(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0]
+    if (!file) return
+    e.target.value = ''
+
+    const reader = new FileReader()
+    reader.onload = () => {
+      try {
+        const data = JSON.parse(reader.result as string) as ExportData
+        if (!data.version || !Array.isArray(data.rules) || !Array.isArray(data.groups)) {
+          setImportStatus({ type: 'error', message: '文件格式无效' })
+          return
+        }
+        onSaveRules(data.rules)
+        onSaveGroups(data.groups)
+        if (data.settings) onSave({ ...DEFAULT_SETTINGS, ...data.settings })
+        setImportStatus({ type: 'success', message: `已导入 ${data.rules.length} 条规则、${data.groups.length} 个分组` })
+      } catch {
+        setImportStatus({ type: 'error', message: '文件解析失败，请检查 JSON 格式' })
+      }
+    }
+    reader.readAsText(file)
+  }
 
   return (
     <div>
@@ -114,6 +164,31 @@ export default function SettingsPanel({ settings, onSave }: Props) {
               </div>
             ))}
           </div>
+        </div>
+
+        <div className="border-t border-zinc-800 pt-5">
+          <h3 className="text-sm font-medium text-zinc-300 mb-3">数据管理</h3>
+          <div className="flex items-center gap-3">
+            <button
+              onClick={handleExport}
+              className="text-sm px-4 py-2 bg-zinc-800 hover:bg-zinc-700 text-zinc-200 rounded-md transition-colors border border-zinc-700"
+            >
+              导出配置
+            </button>
+            <button
+              onClick={() => fileInputRef.current?.click()}
+              className="text-sm px-4 py-2 bg-zinc-800 hover:bg-zinc-700 text-zinc-200 rounded-md transition-colors border border-zinc-700"
+            >
+              导入配置
+            </button>
+            <input ref={fileInputRef} type="file" accept=".json" onChange={handleImport} className="hidden" />
+          </div>
+          <p className="text-xs text-zinc-600 mt-2">导入会覆盖现有的规则、分组和设置</p>
+          {importStatus && (
+            <div className={`text-xs mt-2 ${importStatus.type === 'success' ? 'text-green-400' : 'text-red-400'}`}>
+              {importStatus.message}
+            </div>
+          )}
         </div>
       </div>
     </div>
