@@ -4,6 +4,7 @@ import { getSettings, incrementTime, getTodayRecords } from './storage'
 interface TimerState {
   activeTabId: number | null
   activeHost: string | null
+  activeUrl: string | null
   windowFocused: boolean
   tabIdle: Map<number, boolean>
   pendingSeconds: Map<string, number>
@@ -13,6 +14,7 @@ interface TimerState {
 const state: TimerState = {
   activeTabId: null,
   activeHost: null,
+  activeUrl: null,
   windowFocused: true,
   tabIdle: new Map(),
   pendingSeconds: new Map(),
@@ -71,13 +73,16 @@ async function updateActiveTab() {
     if (tab?.id != null) {
       state.activeTabId = tab.id
       state.activeHost = getHostFromUrl(tab.url)
+      state.activeUrl = tab.url ?? null
     } else {
       state.activeTabId = null
       state.activeHost = null
+      state.activeUrl = null
     }
   } catch {
     state.activeTabId = null
     state.activeHost = null
+    state.activeUrl = null
   }
   updateBadge()
 }
@@ -136,6 +141,10 @@ export function getActiveHost(): string | null {
   return state.activeHost
 }
 
+export function getActiveUrl(): string | null {
+  return state.activeUrl
+}
+
 export function handleIdleState(tabId: number, idle: boolean) {
   state.tabIdle.set(tabId, idle)
 }
@@ -152,8 +161,10 @@ export async function initTimer() {
     try {
       const tab = await browser.tabs.get(activeInfo.tabId)
       state.activeHost = getHostFromUrl(tab.url)
+      state.activeUrl = tab.url ?? null
     } catch {
       state.activeHost = null
+      state.activeUrl = null
     }
     updateBadge()
   })
@@ -161,6 +172,7 @@ export async function initTimer() {
   browser.tabs.onUpdated.addListener((_tabId, changeInfo, tab) => {
     if (tab.active && changeInfo.url) {
       state.activeHost = getHostFromUrl(changeInfo.url)
+      state.activeUrl = changeInfo.url
       updateBadge()
     }
   })
@@ -177,6 +189,7 @@ export async function initTimer() {
     if (state.activeTabId === tabId) {
       state.activeTabId = null
       state.activeHost = null
+      state.activeUrl = null
       updateBadge()
     }
   })

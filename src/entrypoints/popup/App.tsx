@@ -7,6 +7,8 @@ import {
 import { Doughnut } from 'react-chartjs-2'
 import { formatDuration } from '../../shared/date-utils'
 import type { SiteRule, Group } from '../../shared/types'
+import { migrateRule } from '../../shared/types'
+import { hostMatchesRule } from '../../shared/match-utils'
 
 ChartJS.register(ArcElement, Tooltip)
 
@@ -38,7 +40,7 @@ export default function App() {
       const [todayStats, host, storedRules, storedGroups] = await Promise.all([
         browser.runtime.sendMessage({ type: 'GET_TODAY_STATS' }),
         browser.runtime.sendMessage({ type: 'GET_ACTIVE_HOST' }),
-        browser.storage.local.get('rules').then((s) => s.rules ?? []),
+        browser.storage.local.get('rules').then((s) => (s.rules ?? []).map(migrateRule)),
         browser.storage.local.get('groups').then((s) => s.groups ?? []),
       ])
       setStats(todayStats ?? [])
@@ -60,14 +62,10 @@ export default function App() {
 
   const groupStats = groups.map((group) => {
     const groupRules = rules.filter((r: SiteRule) => r.groupId === group.id)
-    const patterns = groupRules.map((r: SiteRule) => ({ pattern: r.pattern, includeSubdomains: r.includeSubdomains }))
     let used = 0
     for (const stat of stats) {
-      for (const p of patterns) {
-        if (stat.host === p.pattern || (p.includeSubdomains && stat.host.endsWith('.' + p.pattern))) {
-          used += stat.seconds
-          break
-        }
+      if (groupRules.some((r) => hostMatchesRule(stat.host, r))) {
+        used += stat.seconds
       }
     }
     const budget = group.dailyBudgetMinutes * 60

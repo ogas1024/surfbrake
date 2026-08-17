@@ -9,9 +9,9 @@ export async function reloadRules() {
   cachedGroups = await getGroups()
 }
 
-export function findMatchingRule(host: string): SiteRule | null {
+export function findMatchingRule(host: string, url?: string): SiteRule | null {
   for (const rule of cachedRules) {
-    if (matchesPattern(host, rule.pattern, rule.includeSubdomains)) {
+    if (matchesRule(host, rule, url)) {
       return rule
     }
   }
@@ -26,10 +26,46 @@ export function getRulesInGroup(groupId: string): SiteRule[] {
   return cachedRules.filter((r) => r.groupId === groupId)
 }
 
-export function matchesPattern(host: string, pattern: string, includeSubdomains: boolean): boolean {
-  if (host === pattern) return true
-  if (includeSubdomains && host.endsWith('.' + pattern)) return true
-  return false
+export function matchesRule(host: string, rule: SiteRule, url?: string): boolean {
+  switch (rule.matchMode) {
+    case 'domain':
+      return host === rule.pattern || host.endsWith('.' + rule.pattern)
+    case 'host':
+      return host === rule.pattern
+    case 'prefix': {
+      if (!url) return hostFromPrefix(rule.pattern) === host
+      const normalized = url.replace(/^https?:\/\/(www\.)?/, '')
+      return normalized.startsWith(rule.pattern)
+    }
+    case 'regex':
+      try {
+        return new RegExp(rule.pattern).test(host)
+      } catch {
+        return false
+      }
+  }
+}
+
+export function matchesHost(host: string, rule: SiteRule): boolean {
+  switch (rule.matchMode) {
+    case 'domain':
+      return host === rule.pattern || host.endsWith('.' + rule.pattern)
+    case 'host':
+      return host === rule.pattern
+    case 'prefix':
+      return hostFromPrefix(rule.pattern) === host
+    case 'regex':
+      try {
+        return new RegExp(rule.pattern).test(host)
+      } catch {
+        return false
+      }
+  }
+}
+
+function hostFromPrefix(pattern: string): string {
+  const slash = pattern.indexOf('/')
+  return slash === -1 ? pattern : pattern.slice(0, slash)
 }
 
 browser.storage.onChanged.addListener((changes) => {

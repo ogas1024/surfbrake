@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback } from 'react'
 import type { SiteRule, Group, Settings } from '../shared/types'
-import { DEFAULT_SETTINGS } from '../shared/types'
+import { DEFAULT_SETTINGS, migrateRule } from '../shared/types'
 
 function useStorageKey<T>(key: string, fallback: T): [T, (val: T) => Promise<void>] {
   const [value, setValue] = useState<T>(fallback)
@@ -28,8 +28,9 @@ function useStorageKey<T>(key: string, fallback: T): [T, (val: T) => Promise<voi
   return [value, save]
 }
 
-export function useRules() {
-  return useStorageKey<SiteRule[]>('rules', [])
+export function useRules(): [SiteRule[], (val: SiteRule[]) => Promise<void>] {
+  const [raw, save] = useStorageKey<SiteRule[]>('rules', [])
+  return [raw.map(migrateRule), save]
 }
 
 export function useGroups() {

@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import type { SiteRule, Group } from '../shared/types'
+import type { SiteRule, Group, MatchMode } from '../shared/types'
 
 interface Props {
   rules: SiteRule[]
@@ -7,40 +7,53 @@ interface Props {
   onSave: (rules: SiteRule[]) => void
 }
 
+const MATCH_MODES: { value: MatchMode; label: string; hint: string; placeholder: string }[] = [
+  { value: 'domain', label: '域名', hint: '匹配该域名及所有子域名', placeholder: 'linux.do' },
+  { value: 'host', label: '精确主机', hint: '仅匹配这个主机名', placeholder: 'blog.example.com' },
+  { value: 'prefix', label: 'URL 前缀', hint: '匹配以此开头的地址', placeholder: 'reddit.com/r/programming' },
+  { value: 'regex', label: '正则表达式', hint: '正则匹配主机名', placeholder: '.*\\.example\\.com' },
+]
+
 export default function RuleEditor({ rules, groups, onSave }: Props) {
   const [editingId, setEditingId] = useState<string | null>(null)
   const [pattern, setPattern] = useState('')
-  const [includeSubdomains, setIncludeSubdomains] = useState(true)
+  const [matchMode, setMatchMode] = useState<MatchMode>('domain')
   const [hasBudget, setHasBudget] = useState(false)
   const [budgetMinutes, setBudgetMinutes] = useState(10)
   const [groupId, setGroupId] = useState<string | null>(null)
+  const [testUrl, setTestUrl] = useState('')
 
   function startAdd() {
     setEditingId('__new__')
     setPattern('')
-    setIncludeSubdomains(true)
+    setMatchMode('domain')
     setHasBudget(false)
     setBudgetMinutes(10)
     setGroupId(null)
+    setTestUrl('')
   }
 
   function startEdit(r: SiteRule) {
     setEditingId(r.id)
     setPattern(r.pattern)
-    setIncludeSubdomains(r.includeSubdomains)
+    setMatchMode(r.matchMode)
     setHasBudget(r.dailyBudgetMinutes != null)
     setBudgetMinutes(r.dailyBudgetMinutes ?? 10)
     setGroupId(r.groupId)
+    setTestUrl('')
   }
 
   function save() {
-    const trimmed = pattern.trim().toLowerCase().replace(/^(https?:\/\/)?(www\.)?/, '')
+    let trimmed = pattern.trim()
+    if (matchMode !== 'regex') {
+      trimmed = trimmed.toLowerCase().replace(/^(https?:\/\/)?(www\.)?/, '')
+    }
     if (!trimmed) return
 
     const rule: SiteRule = {
       id: editingId === '__new__' ? crypto.randomUUID() : editingId!,
       pattern: trimmed,
-      includeSubdomains,
+      matchMode,
       dailyBudgetMinutes: hasBudget ? budgetMinutes : null,
       groupId,
     }
@@ -57,9 +70,41 @@ export default function RuleEditor({ rules, groups, onSave }: Props) {
     onSave(rules.filter((r) => r.id !== id))
   }
 
+  function testMatch(): boolean | null {
+    const trimmed = pattern.trim()
+    if (!trimmed || !testUrl.trim()) return null
+    let url = testUrl.trim()
+    if (!/^https?:\/\//.test(url)) url = 'https://' + url
+    let host: string
+    try {
+      host = new URL(url).hostname
+      if (host.startsWith('www.')) host = host.slice(4)
+    } catch {
+      return false
+    }
+    const p = matchMode !== 'regex' ? trimmed.toLowerCase().replace(/^(https?:\/\/)?(www\.)?/, '') : trimmed
+    switch (matchMode) {
+      case 'domain':
+        return host === p || host.endsWith('.' + p)
+      case 'host':
+        return host === p
+      case 'prefix': {
+        const normalized = url.replace(/^https?:\/\/(www\.)?/, '')
+        return normalized.startsWith(p)
+      }
+      case 'regex':
+        try { return new RegExp(p).test(host) } catch { return false }
+    }
+  }
+
   function getGroupForRule(r: SiteRule): Group | undefined {
     return groups.find((g) => g.id === r.groupId)
   }
+
+  const modeInfo = MATCH_MODES.find((m) => m.value === matchMode)!
+  const matchResult = testMatch()
+
+  const modeLabels: Record<MatchMode, string> = { domain: '域名', host: '精确', prefix: '前缀', regex: '正则' }
 
   return (
     <div>
@@ -74,25 +119,54 @@ export default function RuleEditor({ rules, groups, onSave }: Props) {
         <div className="bg-zinc-800 rounded-lg p-4 mb-4 border border-zinc-700">
           <div className="space-y-3">
             <div>
-              <label className="block text-xs text-zinc-400 mb-1">域名</label>
+              <label className="block text-xs text-zinc-400 mb-1.5">匹配方式</label>
+              <div className="flex gap-1.5">
+                {MATCH_MODES.map((m) => (
+                  <button
+                    key={m.value}
+                    onClick={() => setMatchMode(m.value)}
+                    className={`text-xs px-3 py-1.5 rounded-md transition-colors border ${
+                      matchMode === m.value
+                        ? 'bg-indigo-500/15 text-indigo-400 border-indigo-500/30'
+                        : 'bg-zinc-900 text-zinc-400 border-zinc-700 hover:text-zinc-200 hover:border-zinc-600'
+                    }`}
+                  >
+                    {m.label}
+                  </button>
+                ))}
+              </div>
+              <p className="text-[11px] text-zinc-500 mt-1.5">{modeInfo.hint}</p>
+            </div>
+
+            <div>
+              <label className="block text-xs text-zinc-400 mb-1">
+                {matchMode === 'regex' ? '正则表达式' : matchMode === 'prefix' ? 'URL 前缀' : '域名'}
+              </label>
               <input
                 value={pattern}
                 onChange={(e) => setPattern(e.target.value)}
-                placeholder="如：linux.do, reddit.com"
-                className="w-full bg-zinc-900 border border-zinc-700 rounded-md px-3 py-2 text-sm text-zinc-100 placeholder-zinc-500 focus:outline-none focus:border-indigo-500"
+                placeholder={modeInfo.placeholder}
+                className="w-full bg-zinc-900 border border-zinc-700 rounded-md px-3 py-2 text-sm text-zinc-100 placeholder-zinc-500 focus:outline-none focus:border-indigo-500 font-mono"
                 autoFocus
               />
             </div>
 
-            <label className="flex items-center gap-2 cursor-pointer">
-              <input
-                type="checkbox"
-                checked={includeSubdomains}
-                onChange={(e) => setIncludeSubdomains(e.target.checked)}
-                className="rounded border-zinc-600 bg-zinc-900 text-indigo-600 focus:ring-indigo-500 focus:ring-offset-zinc-800"
-              />
-              <span className="text-sm text-zinc-300">包含子域名</span>
-            </label>
+            <div>
+              <label className="block text-xs text-zinc-400 mb-1">匹配测试</label>
+              <div className="flex items-center gap-2">
+                <input
+                  value={testUrl}
+                  onChange={(e) => setTestUrl(e.target.value)}
+                  placeholder="输入 URL 测试是否匹配..."
+                  className="flex-1 bg-zinc-900 border border-zinc-700 rounded-md px-3 py-2 text-sm text-zinc-100 placeholder-zinc-500 focus:outline-none focus:border-indigo-500 font-mono"
+                />
+                {matchResult !== null && (
+                  <span className={`text-xs px-2 py-1 rounded shrink-0 ${matchResult ? 'bg-green-500/15 text-green-400' : 'bg-red-500/15 text-red-400'}`}>
+                    {matchResult ? '匹配' : '不匹配'}
+                  </span>
+                )}
+              </div>
+            </div>
 
             <div>
               <label className="flex items-center gap-2 cursor-pointer mb-2">
@@ -156,8 +230,12 @@ export default function RuleEditor({ rules, groups, onSave }: Props) {
               <div key={r.id} className="flex items-center gap-3 bg-zinc-800/50 rounded-lg px-4 py-3 group">
                 {group && <div className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: group.color }} />}
                 <div className="flex-1 min-w-0">
-                  <span className="text-sm text-zinc-200 font-mono">{r.pattern}</span>
-                  {r.includeSubdomains && <span className="text-xs text-zinc-600 ml-1">*</span>}
+                  <div className="flex items-center gap-2">
+                    <span className="text-sm text-zinc-200 font-mono truncate">{r.pattern}</span>
+                    <span className="text-[10px] text-zinc-500 bg-zinc-700/50 px-1.5 py-0.5 rounded shrink-0">
+                      {modeLabels[r.matchMode]}
+                    </span>
+                  </div>
                   <div className="flex gap-2 mt-0.5">
                     {r.dailyBudgetMinutes != null && (
                       <span className="text-xs text-amber-400/70">{r.dailyBudgetMinutes} 分钟</span>

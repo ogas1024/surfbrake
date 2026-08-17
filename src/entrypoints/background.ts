@@ -1,4 +1,4 @@
-import { initTimer, handleIdleState, getTodaySecondsForHost, getAllTodayStats, getActiveHost } from '../background/timer'
+import { initTimer, handleIdleState, getTodaySecondsForHost, getAllTodayStats, getActiveHost, getActiveUrl } from '../background/timer'
 import { reloadRules } from '../background/rules'
 import { checkBudget, grantPass, setSoftCooldown, isSoftCooldown, getPassCount, isTempWhitelisted, addTempWhitelist, removeTempWhitelist, getTempWhitelistRemaining } from '../background/budget'
 import { getSettings, addBlockEvent, getRecordsForDateRange, getBlockEventsForDateRange, getAllTimeRecords, getAllBlockEvents, replaceAllData } from '../background/storage'
@@ -17,7 +17,7 @@ export default defineBackground(async () => {
 
     if (isTempWhitelisted(host)) return
 
-    const { status, stats } = await checkBudget(host)
+    const { status, stats } = await checkBudget(host, getActiveUrl() ?? undefined)
     if (!stats) return
 
     const [tab] = await browser.tabs.query({ active: true, currentWindow: true })

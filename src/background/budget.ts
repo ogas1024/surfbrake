@@ -1,5 +1,5 @@
 import type { BudgetStats } from '../shared/types'
-import { findMatchingRule, getGroup, getRulesInGroup, matchesPattern } from './rules'
+import { findMatchingRule, getGroup, getRulesInGroup, matchesHost } from './rules'
 import { getTodaySecondsForHost, getAllTodayStats } from './timer'
 
 export type BudgetStatus = 'no_rule' | 'allowed' | 'blocked_site' | 'blocked_group' | 'passed'
@@ -14,12 +14,12 @@ const activePasses = new Map<string, PassInfo>()
 const softCooldowns = new Map<string, number>()
 const tempWhitelist = new Map<string, number>()
 
-export async function checkBudget(host: string): Promise<{ status: BudgetStatus; stats: BudgetStats | null }> {
-  const rule = findMatchingRule(host)
+export async function checkBudget(host: string, url?: string): Promise<{ status: BudgetStatus; stats: BudgetStats | null }> {
+  const rule = findMatchingRule(host, url)
   if (!rule) return { status: 'no_rule', stats: null }
 
   const allStats = await getAllTodayStats()
-  const todaySeconds = sumMatchingTime(allStats, rule.pattern, rule.includeSubdomains)
+  const todaySeconds = sumMatchingTime(allStats, rule)
 
   let siteBudgetMinutes = rule.dailyBudgetMinutes
   let siteRemainingSeconds: number | null = null
@@ -40,7 +40,7 @@ export async function checkBudget(host: string): Promise<{ status: BudgetStatus;
       const groupRules = getRulesInGroup(group.id)
       let groupTotal = 0
       for (const r of groupRules) {
-        groupTotal += sumMatchingTime(allStats, r.pattern, r.includeSubdomains)
+        groupTotal += sumMatchingTime(allStats, r)
       }
       groupRemainingSeconds = Math.max(0, group.dailyBudgetMinutes * 60 - groupTotal)
     }
@@ -134,10 +134,10 @@ export function getTempWhitelistRemaining(host: string): number {
   return remaining
 }
 
-function sumMatchingTime(stats: { host: string; seconds: number }[], pattern: string, includeSubdomains: boolean): number {
+function sumMatchingTime(stats: { host: string; seconds: number }[], rule: { pattern: string; matchMode: string }): number {
   let total = 0
   for (const s of stats) {
-    if (matchesPattern(s.host, pattern, includeSubdomains)) {
+    if (matchesHost(s.host, rule as any)) {
       total += s.seconds
     }
   }

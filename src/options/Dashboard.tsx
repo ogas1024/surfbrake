@@ -11,6 +11,7 @@ import {
 import { Bar, Doughnut } from 'react-chartjs-2'
 import type { TimeRecord, BlockEvent, SiteRule, Group } from '../shared/types'
 import { formatDuration, getLogicalDate } from '../shared/date-utils'
+import { hostMatchesRule, hasMatchingRule } from '../shared/match-utils'
 
 ChartJS.register(CategoryScale, LinearScale, BarElement, ArcElement, Tooltip, Legend)
 
@@ -83,14 +84,10 @@ export default function Dashboard({ rules, groups, settings, onSaveRules }: Prop
 
   const groupStats = groups.map((group) => {
     const groupRules = rules.filter((r) => r.groupId === group.id)
-    const patterns = groupRules.map((r) => ({ pattern: r.pattern, includeSubdomains: r.includeSubdomains }))
     let used = 0
     for (const stat of todayStats) {
-      for (const p of patterns) {
-        if (stat.host === p.pattern || (p.includeSubdomains && stat.host.endsWith('.' + p.pattern))) {
-          used += stat.seconds
-          break
-        }
+      if (groupRules.some((r) => hostMatchesRule(stat.host, r))) {
+        used += stat.seconds
       }
     }
     const budget = group.dailyBudgetMinutes * 60
@@ -115,16 +112,12 @@ export default function Dashboard({ rules, groups, settings, onSaveRules }: Prop
   const hardCount = blockEvents.filter((e) => e.type === 'hard').length
   const passCount = blockEvents.filter((e) => e.outcome === 'passed').length
 
-  function hasRule(host: string): boolean {
-    return rules.some((r) => r.pattern === host || (r.includeSubdomains && host.endsWith('.' + r.pattern)))
-  }
-
   function quickAdd(host: string) {
     if (!onSaveRules) return
     const rule: SiteRule = {
       id: crypto.randomUUID(),
       pattern: host,
-      includeSubdomains: true,
+      matchMode: 'domain',
       dailyBudgetMinutes: null,
       groupId: groups.length > 0 ? groups[0].id : null,
     }
@@ -165,7 +158,7 @@ export default function Dashboard({ rules, groups, settings, onSaveRules }: Prop
             <div className="space-y-2">
               {todayStats.slice(0, 8).map((site) => {
                 const pct = todayTotal > 0 ? (site.seconds / todayTotal) * 100 : 0
-                const managed = hasRule(site.host)
+                const managed = hasMatchingRule(site.host, rules)
                 return (
                   <div key={site.host} className="flex items-center gap-2 group">
                     <span className="text-xs text-zinc-300 w-28 truncate shrink-0">{site.host}</span>

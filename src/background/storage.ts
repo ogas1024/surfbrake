@@ -1,6 +1,6 @@
 import Dexie, { type Table } from 'dexie'
 import type { TimeRecord, BlockEvent, Settings, SiteRule, Group } from '../shared/types'
-import { DEFAULT_SETTINGS } from '../shared/types'
+import { DEFAULT_SETTINGS, migrateRule } from '../shared/types'
 
 class SurfBrakeDB extends Dexie {
   timeRecords!: Table<TimeRecord, number>
@@ -46,7 +46,7 @@ export async function saveSettings(settings: Settings): Promise<void> {
 
 export async function getRules(): Promise<SiteRule[]> {
   const stored = await browser.storage.local.get('rules')
-  return stored.rules ?? []
+  return (stored.rules ?? []).map(migrateRule)
 }
 
 export async function saveRules(rules: SiteRule[]): Promise<void> {

@@ -1,9 +1,19 @@
+export type MatchMode = 'domain' | 'host' | 'prefix' | 'regex'
+
 export interface SiteRule {
   id: string
   pattern: string
-  includeSubdomains: boolean
+  matchMode: MatchMode
   dailyBudgetMinutes: number | null
   groupId: string | null
+}
+
+export function migrateRule(raw: any): SiteRule {
+  if (raw.matchMode) return raw
+  return {
+    ...raw,
+    matchMode: raw.includeSubdomains !== false ? 'domain' : 'host',
+  }
 }
 
 export interface Group {

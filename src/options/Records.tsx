@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react'
 import type { Settings, TimeRecord, SiteRule, Group } from '../shared/types'
 import { getLogicalDate, formatDuration } from '../shared/date-utils'
+import { hasMatchingRule } from '../shared/match-utils'
 
 interface Props {
   settings: Settings
@@ -42,7 +43,7 @@ export default function Records({ settings, rules, groups, onSaveRules, onNaviga
   }, [date, isToday])
 
   function hasRule(host: string): boolean {
-    return rules.some((r) => r.pattern === host || (r.includeSubdomains && host.endsWith('.' + r.pattern)))
+    return hasMatchingRule(host, rules)
   }
 
   function startQuickAdd(host: string) {
@@ -57,7 +58,7 @@ export default function Records({ settings, rules, groups, onSaveRules, onNaviga
     const rule: SiteRule = {
       id: crypto.randomUUID(),
       pattern: addingHost,
-      includeSubdomains: true,
+      matchMode: 'domain',
       dailyBudgetMinutes: addBudget ? addBudgetMinutes : null,
       groupId: addGroupId,
     }
