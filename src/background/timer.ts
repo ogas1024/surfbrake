@@ -1,0 +1,187 @@
+import { getLogicalDate, formatBadgeTime } from '../shared/date-utils'
+import { getSettings, incrementTime, getTodayRecords } from './storage'
+
+interface TimerState {
+  activeTabId: number | null
+  activeHost: string | null
+  windowFocused: boolean
+  tabIdle: Map<number, boolean>
+  pendingSeconds: Map<string, number>
+  settings: { dayResetHour: number; idleThresholdSeconds: number }
+}
+
+const state: TimerState = {
+  activeTabId: null,
+  activeHost: null,
+  windowFocused: true,
+  tabIdle: new Map(),
+  pendingSeconds: new Map(),
+  settings: { dayResetHour: 4, idleThresholdSeconds: 120 },
+}
+
+let flushInterval: ReturnType<typeof setInterval> | null = null
+let tickInterval: ReturnType<typeof setInterval> | null = null
+
+function getDate(): string {
+  return getLogicalDate(state.settings.dayResetHour)
+}
+
+function isTracking(): boolean {
+  return (
+    state.windowFocused &&
+    state.activeTabId !== null &&
+    state.activeHost !== null &&
+    !state.tabIdle.get(state.activeTabId)
+  )
+}
+
+function tick() {
+  if (!isTracking() || !state.activeHost) return
+  const key = `${getDate()}:${state.activeHost}`
+  state.pendingSeconds.set(key, (state.pendingSeconds.get(key) ?? 0) + 1)
+  updateBadge()
+}
+
+async function flush() {
+  const entries = Array.from(state.pendingSeconds.entries())
+  if (entries.length === 0) return
+  state.pendingSeconds.clear()
+
+  for (const [key, seconds] of entries) {
+    const [date, host] = [key.slice(0, 10), key.slice(11)]
+    await incrementTime(date, host, seconds)
+  }
+}
+
+function getHostFromUrl(url: string | undefined): string | null {
+  if (!url) return null
+  try {
+    const parsed = new URL(url)
+    if (parsed.protocol === 'about:' || parsed.protocol === 'moz-extension:') return null
+    return parsed.hostname
+  } catch {
+    return null
+  }
+}
+
+async function updateActiveTab() {
+  try {
+    const [tab] = await browser.tabs.query({ active: true, currentWindow: true })
+    if (tab?.id != null) {
+      state.activeTabId = tab.id
+      state.activeHost = getHostFromUrl(tab.url)
+    } else {
+      state.activeTabId = null
+      state.activeHost = null
+    }
+  } catch {
+    state.activeTabId = null
+    state.activeHost = null
+  }
+  updateBadge()
+}
+
+async function updateBadge() {
+  if (!state.activeHost) {
+    await browser.action.setBadgeText({ text: '' })
+    return
+  }
+
+  const date = getDate()
+  const key = `${date}:${state.activeHost}`
+  const pending = state.pendingSeconds.get(key) ?? 0
+  const records = await getTodayRecords(date)
+  const saved = records.find((r) => r.host === state.activeHost)?.seconds ?? 0
+  const total = saved + pending
+
+  if (total < 60) {
+    await browser.action.setBadgeText({ text: '' })
+  } else {
+    await browser.action.setBadgeText({ text: formatBadgeTime(total) })
+    await browser.action.setBadgeBackgroundColor({ color: '#6366f1' })
+  }
+}
+
+export async function getTodaySecondsForHost(host: string): Promise<number> {
+  const date = getDate()
+  const key = `${date}:${host}`
+  const pending = state.pendingSeconds.get(key) ?? 0
+  const records = await getTodayRecords(date)
+  const saved = records.find((r) => r.host === host)?.seconds ?? 0
+  return saved + pending
+}
+
+export async function getAllTodayStats(): Promise<{ host: string; seconds: number }[]> {
+  const date = getDate()
+  const records = await getTodayRecords(date)
+
+  const merged = new Map<string, number>()
+  for (const r of records) {
+    merged.set(r.host, (merged.get(r.host) ?? 0) + r.seconds)
+  }
+  for (const [key, seconds] of state.pendingSeconds) {
+    if (key.startsWith(date)) {
+      const host = key.slice(11)
+      merged.set(host, (merged.get(host) ?? 0) + seconds)
+    }
+  }
+
+  return Array.from(merged.entries())
+    .map(([host, seconds]) => ({ host, seconds }))
+    .sort((a, b) => b.seconds - a.seconds)
+}
+
+export function getActiveHost(): string | null {
+  return state.activeHost
+}
+
+export function handleIdleState(tabId: number, idle: boolean) {
+  state.tabIdle.set(tabId, idle)
+}
+
+export async function initTimer() {
+  const settings = await getSettings()
+  state.settings = {
+    dayResetHour: settings.dayResetHour,
+    idleThresholdSeconds: settings.idleThresholdSeconds,
+  }
+
+  browser.tabs.onActivated.addListener(async (activeInfo) => {
+    state.activeTabId = activeInfo.tabId
+    try {
+      const tab = await browser.tabs.get(activeInfo.tabId)
+      state.activeHost = getHostFromUrl(tab.url)
+    } catch {
+      state.activeHost = null
+    }
+    updateBadge()
+  })
+
+  browser.tabs.onUpdated.addListener((_tabId, changeInfo, tab) => {
+    if (tab.active && changeInfo.url) {
+      state.activeHost = getHostFromUrl(changeInfo.url)
+      updateBadge()
+    }
+  })
+
+  browser.windows.onFocusChanged.addListener((windowId) => {
+    state.windowFocused = windowId !== browser.windows.WINDOW_ID_NONE
+    if (state.windowFocused) {
+      updateActiveTab()
+    }
+  })
+
+  browser.tabs.onRemoved.addListener((tabId) => {
+    state.tabIdle.delete(tabId)
+    if (state.activeTabId === tabId) {
+      state.activeTabId = null
+      state.activeHost = null
+      updateBadge()
+    }
+  })
+
+  await updateActiveTab()
+
+  tickInterval = setInterval(tick, 1000)
+  flushInterval = setInterval(flush, 10_000)
+}

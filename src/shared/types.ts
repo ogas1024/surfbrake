@@ -1,0 +1,61 @@
+export interface SiteRule {
+  id: string
+  pattern: string
+  includeSubdomains: boolean
+  dailyBudgetMinutes: number | null
+  groupId: string | null
+}
+
+export interface Group {
+  id: string
+  name: string
+  dailyBudgetMinutes: number
+  color: string
+}
+
+export interface Settings {
+  dayResetHour: number
+  idleThresholdSeconds: number
+  softCooldownMinutes: number
+  passMinutes: number
+  slogans: [string, string, string]
+}
+
+export const DEFAULT_SETTINGS: Settings = {
+  dayResetHour: 4,
+  idleThresholdSeconds: 120,
+  softCooldownMinutes: 30,
+  passMinutes: 5,
+  slogans: [
+    '你的待办清单上还有事情等着你完成。',
+    '这些时间你本可以用来学习、运动或陪伴家人。',
+    '关掉这个页面也是一种选择。你确定要继续吗？',
+  ],
+}
+
+export interface TimeRecord {
+  id?: number
+  date: string
+  host: string
+  seconds: number
+}
+
+export interface BlockEvent {
+  id?: number
+  date: string
+  host: string
+  timestamp: number
+  type: 'soft' | 'hard'
+  outcome: 'left' | 'continued' | 'challenged' | 'passed'
+  passCount: number
+}
+
+export interface BudgetStats {
+  host: string
+  todaySeconds: number
+  siteBudgetMinutes: number | null
+  siteRemainingSeconds: number | null
+  groupName: string | null
+  groupBudgetMinutes: number | null
+  groupRemainingSeconds: number | null
+}

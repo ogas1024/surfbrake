@@ -1,0 +1,6 @@
+node_modules/
+.output/
+dist/
+*.tsbuildinfo
+.wxt/
+assets/questions.json
