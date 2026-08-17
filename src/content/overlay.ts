@@ -281,12 +281,19 @@ function renderChallenge(overlay: HTMLDivElement, stats: BudgetStats, passCount:
             setTimeout(() => dismiss(), 1500)
           } else {
             result.className = 'result wrong'
-            result.textContent = `答错了，${response.cooldownSeconds} 秒后重新出题...`
-            setTimeout(() => {
-              result.textContent = ''
-              result.className = ''
-              renderChallenge(overlay, stats, passCount)
-            }, response.cooldownSeconds * 1000)
+            let remaining = response.cooldownSeconds
+            result.textContent = `答错了，${remaining} 秒后重新出题...`
+            const cdTimer = setInterval(() => {
+              remaining--
+              if (remaining <= 0) {
+                clearInterval(cdTimer)
+                result.textContent = ''
+                result.className = ''
+                renderChallenge(overlay, stats, passCount)
+              } else {
+                result.textContent = `答错了，${remaining} 秒后重新出题...`
+              }
+            }, 1000)
           }
         })
       })

@@ -80,7 +80,8 @@ async function handleChallengeAnswer(host: string, answer: string, questionId: s
   const questions = await loadQuestions()
   const question = questions.find((q: any) => q.id === questionId)
 
-  if (question && answer === question.answer) {
+  const answerIndex = 'ABCD'.indexOf(answer)
+  if (question && answerIndex === question.answer) {
     const currentSettings = await getSettings()
     const passCount = grantPass(host, currentSettings.passMinutes)
 

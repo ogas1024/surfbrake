@@ -26,7 +26,7 @@ export function getRulesInGroup(groupId: string): SiteRule[] {
   return cachedRules.filter((r) => r.groupId === groupId)
 }
 
-function matchesPattern(host: string, pattern: string, includeSubdomains: boolean): boolean {
+export function matchesPattern(host: string, pattern: string, includeSubdomains: boolean): boolean {
   if (host === pattern) return true
   if (includeSubdomains && host.endsWith('.' + pattern)) return true
   return false

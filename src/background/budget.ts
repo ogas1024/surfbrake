@@ -1,6 +1,6 @@
 import type { BudgetStats } from '../shared/types'
-import { findMatchingRule, getGroup, getRulesInGroup } from './rules'
-import { getTodaySecondsForHost } from './timer'
+import { findMatchingRule, getGroup, getRulesInGroup, matchesPattern } from './rules'
+import { getTodaySecondsForHost, getAllTodayStats } from './timer'
 
 export type BudgetStatus = 'no_rule' | 'allowed' | 'blocked_site' | 'blocked_group' | 'passed'
 
@@ -17,7 +17,8 @@ export async function checkBudget(host: string): Promise<{ status: BudgetStatus;
   const rule = findMatchingRule(host)
   if (!rule) return { status: 'no_rule', stats: null }
 
-  const todaySeconds = await getTodaySecondsForHost(host)
+  const allStats = await getAllTodayStats()
+  const todaySeconds = sumMatchingTime(allStats, rule.pattern, rule.includeSubdomains)
 
   let siteBudgetMinutes = rule.dailyBudgetMinutes
   let siteRemainingSeconds: number | null = null
@@ -38,7 +39,7 @@ export async function checkBudget(host: string): Promise<{ status: BudgetStatus;
       const groupRules = getRulesInGroup(group.id)
       let groupTotal = 0
       for (const r of groupRules) {
-        groupTotal += await getTodaySecondsForHost(r.pattern)
+        groupTotal += sumMatchingTime(allStats, r.pattern, r.includeSubdomains)
       }
       groupRemainingSeconds = Math.max(0, group.dailyBudgetMinutes * 60 - groupTotal)
     }
@@ -101,4 +102,14 @@ export function isSoftCooldown(host: string, cooldownMinutes: number): boolean {
 
 export function setSoftCooldown(host: string) {
   softCooldowns.set(host, Date.now())
+}
+
+function sumMatchingTime(stats: { host: string; seconds: number }[], pattern: string, includeSubdomains: boolean): number {
+  let total = 0
+  for (const s of stats) {
+    if (matchesPattern(s.host, pattern, includeSubdomains)) {
+      total += s.seconds
+    }
+  }
+  return total
 }
