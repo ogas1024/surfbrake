@@ -26,6 +26,7 @@ export default function App() {
   const [rules, setRules] = useState<SiteRule[]>([])
   const [groups, setGroups] = useState<Group[]>([])
   const [view, setView] = useState<'chart' | 'list'>('chart')
+  const [whitelistRemaining, setWhitelistRemaining] = useState(0)
 
   const totalSeconds = stats.reduce((sum, s) => sum + s.seconds, 0)
   const activeStat = stats.find((s) => s.host === activeHost)
@@ -44,6 +45,12 @@ export default function App() {
       setActiveHost(host)
       setRules(storedRules)
       setGroups(storedGroups)
+      if (host) {
+        const wl = await browser.runtime.sendMessage({ type: 'GET_TEMP_WHITELIST', host }) as { remaining: number }
+        setWhitelistRemaining(wl.remaining)
+      } else {
+        setWhitelistRemaining(0)
+      }
     }
 
     load()
@@ -93,6 +100,38 @@ export default function App() {
               {formatDuration(activeStat?.seconds ?? 0)}
             </span>
           </div>
+          {whitelistRemaining > 0 ? (
+            <div className="flex items-center justify-between mt-2 pt-2 border-t border-zinc-700/50">
+              <span className="text-[10px] text-amber-400">
+                白名单剩余 {formatDuration(Math.ceil(whitelistRemaining / 1000))}
+              </span>
+              <button
+                onClick={() => {
+                  browser.runtime.sendMessage({ type: 'REMOVE_TEMP_WHITELIST', host: activeHost })
+                  setWhitelistRemaining(0)
+                }}
+                className="text-[10px] text-zinc-500 hover:text-zinc-300 transition-colors"
+              >
+                取消
+              </button>
+            </div>
+          ) : (
+            <div className="flex items-center gap-1.5 mt-2 pt-2 border-t border-zinc-700/50">
+              <span className="text-[10px] text-zinc-500 shrink-0">临时白名单</span>
+              {[15, 30, 60].map((min) => (
+                <button
+                  key={min}
+                  onClick={() => {
+                    browser.runtime.sendMessage({ type: 'ADD_TEMP_WHITELIST', host: activeHost, durationMinutes: min })
+                    setWhitelistRemaining(min * 60_000)
+                  }}
+                  className="text-[10px] px-1.5 py-0.5 rounded bg-zinc-700 hover:bg-zinc-600 text-zinc-300 transition-colors"
+                >
+                  {min}分钟
+                </button>
+              ))}
+            </div>
+          )}
         </div>
       )}
 

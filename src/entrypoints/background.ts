@@ -1,6 +1,6 @@
 import { initTimer, handleIdleState, getTodaySecondsForHost, getAllTodayStats, getActiveHost } from '../background/timer'
 import { reloadRules } from '../background/rules'
-import { checkBudget, grantPass, setSoftCooldown, isSoftCooldown, getPassCount } from '../background/budget'
+import { checkBudget, grantPass, setSoftCooldown, isSoftCooldown, getPassCount, isTempWhitelisted, addTempWhitelist, removeTempWhitelist, getTempWhitelistRemaining } from '../background/budget'
 import { getSettings, addBlockEvent, getRecordsForDateRange, getBlockEventsForDateRange, getAllTimeRecords, getAllBlockEvents, replaceAllData } from '../background/storage'
 import type { ContentMessage } from '../shared/messages'
 import { getLogicalDate } from '../shared/date-utils'
@@ -14,6 +14,8 @@ export default defineBackground(async () => {
   setInterval(async () => {
     const host = getActiveHost()
     if (!host) return
+
+    if (isTempWhitelisted(host)) return
 
     const { status, stats } = await checkBudget(host)
     if (!stats) return
@@ -115,6 +117,20 @@ export default defineBackground(async () => {
 
       case 'IMPORT_ALL_DATA':
         return replaceAllData(message.timeRecords, message.blockEvents)
+
+      case 'ADD_TEMP_WHITELIST':
+        addTempWhitelist(message.host, message.durationMinutes)
+        browser.tabs.query({ active: true, currentWindow: true }).then(([tab]) => {
+          if (tab?.id) browser.tabs.sendMessage(tab.id, { type: 'UNBLOCK' }).catch(() => {})
+        })
+        return
+
+      case 'REMOVE_TEMP_WHITELIST':
+        removeTempWhitelist(message.host)
+        return
+
+      case 'GET_TEMP_WHITELIST':
+        return Promise.resolve({ remaining: getTempWhitelistRemaining(message.host) })
     }
   })
 })

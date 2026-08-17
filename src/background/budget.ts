@@ -12,6 +12,7 @@ interface PassInfo {
 
 const activePasses = new Map<string, PassInfo>()
 const softCooldowns = new Map<string, number>()
+const tempWhitelist = new Map<string, number>()
 
 export async function checkBudget(host: string): Promise<{ status: BudgetStatus; stats: BudgetStats | null }> {
   const rule = findMatchingRule(host)
@@ -102,6 +103,35 @@ export function isSoftCooldown(host: string, cooldownMinutes: number): boolean {
 
 export function setSoftCooldown(host: string) {
   softCooldowns.set(host, Date.now())
+}
+
+export function addTempWhitelist(host: string, durationMinutes: number) {
+  tempWhitelist.set(host, Date.now() + durationMinutes * 60_000)
+}
+
+export function removeTempWhitelist(host: string) {
+  tempWhitelist.delete(host)
+}
+
+export function isTempWhitelisted(host: string): boolean {
+  const expiry = tempWhitelist.get(host)
+  if (!expiry) return false
+  if (Date.now() >= expiry) {
+    tempWhitelist.delete(host)
+    return false
+  }
+  return true
+}
+
+export function getTempWhitelistRemaining(host: string): number {
+  const expiry = tempWhitelist.get(host)
+  if (!expiry) return 0
+  const remaining = expiry - Date.now()
+  if (remaining <= 0) {
+    tempWhitelist.delete(host)
+    return 0
+  }
+  return remaining
 }
 
 function sumMatchingTime(stats: { host: string; seconds: number }[], pattern: string, includeSubdomains: boolean): number {
