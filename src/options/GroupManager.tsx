@@ -1,14 +1,15 @@
 import { useState } from 'react'
-import type { Group } from '../shared/types'
+import type { Group, SiteRule } from '../shared/types'
 
 const COLORS = ['#6366f1', '#ec4899', '#f59e0b', '#10b981', '#3b82f6', '#8b5cf6', '#ef4444', '#06b6d4']
 
 interface Props {
   groups: Group[]
+  rules: SiteRule[]
   onSave: (groups: Group[]) => void
 }
 
-export default function GroupManager({ groups, onSave }: Props) {
+export default function GroupManager({ groups, rules, onSave }: Props) {
   const [editingId, setEditingId] = useState<string | null>(null)
   const [name, setName] = useState('')
   const [budget, setBudget] = useState(30)
@@ -38,7 +39,13 @@ export default function GroupManager({ groups, onSave }: Props) {
     setEditingId(null)
   }
 
+  function ruleCount(groupId: string): number {
+    return rules.filter((r) => r.groupId === groupId).length
+  }
+
   function remove(id: string) {
+    const count = ruleCount(id)
+    if (count > 0 && !confirm(`该分组下有 ${count} 条规则，删除后这些规则将不再归属任何分组。确定删除？`)) return
     onSave(groups.filter((g) => g.id !== id))
   }
 
@@ -109,6 +116,9 @@ export default function GroupManager({ groups, onSave }: Props) {
               <div className="flex-1 min-w-0">
                 <span className="text-sm text-zinc-200">{g.name}</span>
                 <span className="text-xs text-zinc-500 ml-2">{g.dailyBudgetMinutes} 分钟/天</span>
+                {ruleCount(g.id) > 0 && (
+                  <span className="text-xs text-zinc-600 ml-2">{ruleCount(g.id)} 条规则</span>
+                )}
               </div>
               <div className="flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
                 <button onClick={() => startEdit(g)} className="text-xs px-2 py-1 text-zinc-400 hover:text-zinc-200 transition-colors">
