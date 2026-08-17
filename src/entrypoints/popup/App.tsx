@@ -8,7 +8,7 @@ import { Doughnut } from 'react-chartjs-2'
 import { formatDuration } from '../../shared/date-utils'
 import type { SiteRule, Group, BudgetStats } from '../../shared/types'
 import { migrateRule } from '../../shared/types'
-import { hostMatchesRule } from '../../shared/match-utils'
+import { hostMatchesRule, hasMatchingRule } from '../../shared/match-utils'
 
 ChartJS.register(ArcElement, Tooltip)
 
@@ -30,6 +30,8 @@ export default function App() {
   const [view, setView] = useState<'chart' | 'list'>('chart')
   const [whitelistRemaining, setWhitelistRemaining] = useState(0)
   const [budgetStats, setBudgetStats] = useState<BudgetStats | null>(null)
+  const [showQuickAdd, setShowQuickAdd] = useState(false)
+  const [quickAddGroup, setQuickAddGroup] = useState<string | null>(null)
 
   const totalSeconds = stats.reduce((sum, s) => sum + s.seconds, 0)
   const activeStat = stats.find((s) => s.host === activeHost)
@@ -170,6 +172,58 @@ export default function App() {
                   {min}分钟
                 </button>
               ))}
+            </div>
+          )}
+          {activeHost && !hasMatchingRule(activeHost, rules) && (
+            <div className="mt-2 pt-2 border-t border-zinc-700/50">
+              {showQuickAdd ? (
+                <div className="flex items-center gap-1.5">
+                  <select
+                    value={quickAddGroup ?? ''}
+                    onChange={(e) => setQuickAddGroup(e.target.value || null)}
+                    className="flex-1 text-[11px] bg-zinc-900 border border-zinc-700 rounded px-1.5 py-1 text-zinc-200 focus:outline-none focus:border-indigo-500"
+                  >
+                    <option value="">无分组</option>
+                    {groups.map((g) => (
+                      <option key={g.id} value={g.id}>{g.name}</option>
+                    ))}
+                  </select>
+                  <button
+                    onClick={() => {
+                      const newRule: SiteRule = {
+                        id: crypto.randomUUID(),
+                        pattern: activeHost,
+                        matchMode: 'domain',
+                        dailyBudgetMinutes: null,
+                        groupId: quickAddGroup,
+                      }
+                      const updated = [...rules, newRule]
+                      browser.storage.local.set({ rules: updated })
+                      setRules(updated)
+                      setShowQuickAdd(false)
+                    }}
+                    className="text-[10px] px-2 py-1 bg-indigo-600 hover:bg-indigo-500 text-white rounded transition-colors shrink-0"
+                  >
+                    添加
+                  </button>
+                  <button
+                    onClick={() => setShowQuickAdd(false)}
+                    className="text-[10px] px-1.5 py-1 text-zinc-500 hover:text-zinc-300 transition-colors shrink-0"
+                  >
+                    取消
+                  </button>
+                </div>
+              ) : (
+                <button
+                  onClick={() => {
+                    setQuickAddGroup(groups.length > 0 ? groups[0].id : null)
+                    setShowQuickAdd(true)
+                  }}
+                  className="text-[10px] text-indigo-400 hover:text-indigo-300 transition-colors"
+                >
+                  + 添加规则
+                </button>
+              )}
             </div>
           )}
         </div>
