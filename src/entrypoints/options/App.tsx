@@ -78,8 +78,8 @@ export default function App() {
 
       <main className="flex-1 ml-48 min-h-screen">
         <div className="max-w-4xl mx-auto py-8 px-8">
-          {activePage === 'dashboard' && <Dashboard rules={rules} groups={groups} settings={settings} />}
-          {activePage === 'records' && <Records settings={settings} />}
+          {activePage === 'dashboard' && <Dashboard rules={rules} groups={groups} settings={settings} onSaveRules={saveRules} />}
+          {activePage === 'records' && <Records settings={settings} rules={rules} groups={groups} onSaveRules={saveRules} onNavigate={setActivePage} />}
           {activePage === 'habits' && <Habits settings={settings} />}
           {activePage === 'groups' && <GroupManager groups={groups} onSave={saveGroups} />}
           {activePage === 'rules' && <RuleEditor rules={rules} groups={groups} onSave={saveRules} />}

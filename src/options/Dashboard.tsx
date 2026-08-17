@@ -20,6 +20,7 @@ interface Props {
   rules: SiteRule[]
   groups: Group[]
   settings: { dayResetHour: number }
+  onSaveRules?: (rules: SiteRule[]) => void
 }
 
 function getDateNDaysAgo(n: number, resetHour: number): string {
@@ -42,7 +43,7 @@ const PIE_COLORS = [
   'rgba(245,158,11,0.7)', 'rgba(16,185,129,0.7)', 'rgba(6,182,212,0.7)', 'rgba(59,130,246,0.7)',
 ]
 
-export default function Dashboard({ rules, groups, settings }: Props) {
+export default function Dashboard({ rules, groups, settings, onSaveRules }: Props) {
   const [todayStats, setTodayStats] = useState<{ host: string; seconds: number }[]>([])
   const [range, setRange] = useState<DateRange>('7d')
   const [historyRecords, setHistoryRecords] = useState<TimeRecord[]>([])
@@ -114,6 +115,22 @@ export default function Dashboard({ rules, groups, settings }: Props) {
   const hardCount = blockEvents.filter((e) => e.type === 'hard').length
   const passCount = blockEvents.filter((e) => e.outcome === 'passed').length
 
+  function hasRule(host: string): boolean {
+    return rules.some((r) => r.pattern === host || (r.includeSubdomains && host.endsWith('.' + r.pattern)))
+  }
+
+  function quickAdd(host: string) {
+    if (!onSaveRules) return
+    const rule: SiteRule = {
+      id: crypto.randomUUID(),
+      pattern: host,
+      includeSubdomains: true,
+      dailyBudgetMinutes: null,
+      groupId: groups.length > 0 ? groups[0].id : null,
+    }
+    onSaveRules([...rules, rule])
+  }
+
   const calendarDailyMap = new Map<string, number>()
   for (const r of calendarRecords) {
     calendarDailyMap.set(r.date, (calendarDailyMap.get(r.date) ?? 0) + r.seconds)
@@ -148,9 +165,10 @@ export default function Dashboard({ rules, groups, settings }: Props) {
             <div className="space-y-2">
               {todayStats.slice(0, 8).map((site) => {
                 const pct = todayTotal > 0 ? (site.seconds / todayTotal) * 100 : 0
+                const managed = hasRule(site.host)
                 return (
-                  <div key={site.host} className="flex items-center gap-3">
-                    <span className="text-xs text-zinc-300 w-32 truncate shrink-0">{site.host}</span>
+                  <div key={site.host} className="flex items-center gap-2 group">
+                    <span className="text-xs text-zinc-300 w-28 truncate shrink-0">{site.host}</span>
                     <div className="flex-1 h-4 bg-zinc-800 rounded overflow-hidden">
                       <div
                         className="h-full bg-indigo-500/50 rounded transition-all"
@@ -160,6 +178,15 @@ export default function Dashboard({ rules, groups, settings }: Props) {
                     <span className="text-[11px] text-zinc-400 font-mono tabular-nums w-14 text-right shrink-0">
                       {formatDuration(site.seconds)}
                     </span>
+                    {onSaveRules && !managed && (
+                      <button
+                        onClick={() => quickAdd(site.host)}
+                        className="text-[10px] text-indigo-400 hover:text-indigo-300 opacity-0 group-hover:opacity-100 transition-all shrink-0"
+                        title={groups.length > 0 ? `加入「${groups[0].name}」` : '添加规则'}
+                      >
+                        +
+                      </button>
+                    )}
                   </div>
                 )
               })}
