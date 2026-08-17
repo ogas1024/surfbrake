@@ -70,7 +70,7 @@ export default function Dashboard({ rules, groups, settings }: Props) {
   }, [range, today, days, settings.dayResetHour])
 
   useEffect(() => {
-    const startDate = getDateNDaysAgo(90, settings.dayResetHour)
+    const startDate = getDateNDaysAgo(365, settings.dayResetHour)
     browser.runtime.sendMessage({ type: 'GET_RECORDS_RANGE', startDate, endDate: today }).then((r: any) => {
       setCalendarRecords(r ?? [])
     })
@@ -289,7 +289,7 @@ export default function Dashboard({ rules, groups, settings }: Props) {
       </section>
 
       <section className="bg-zinc-900/50 rounded-lg border border-zinc-800/50 p-4">
-        <h3 className="text-sm font-medium text-zinc-300 mb-3">活跃日历（近 13 周）</h3>
+        <h3 className="text-sm font-medium text-zinc-300 mb-3">活跃日历</h3>
         <ContributionCalendar dailyMap={calendarDailyMap} resetHour={settings.dayResetHour} />
       </section>
     </div>
@@ -311,13 +311,15 @@ function ContributionCalendar({ dailyMap, resetHour }: { dailyMap: Map<string, n
   const todayDate = new Date(today)
   const dayOfWeek = todayDate.getDay()
 
-  const totalCells = 13 * 7
-  const cells: { date: string; seconds: number }[] = []
-  for (let i = totalCells - 1 - (6 - dayOfWeek); i >= 0; i--) {
+  const totalDays = 53 * 7
+  const startOffset = totalDays - 1 - dayOfWeek
+
+  const cells: { date: string; seconds: number; dow: number }[] = []
+  for (let i = startOffset; i >= 0; i--) {
     const d = new Date(todayDate)
     d.setDate(d.getDate() - i)
     const dateStr = d.toISOString().slice(0, 10)
-    cells.push({ date: dateStr, seconds: dailyMap.get(dateStr) ?? 0 })
+    cells.push({ date: dateStr, seconds: dailyMap.get(dateStr) ?? 0, dow: d.getDay() })
   }
 
   const maxSeconds = Math.max(1, ...cells.map((c) => c.seconds))
@@ -331,47 +333,90 @@ function ContributionCalendar({ dailyMap, resetHour }: { dailyMap: Map<string, n
     return 'rgba(99,102,241,0.9)'
   }
 
-  const weeks: { date: string; seconds: number }[][] = []
-  let weekIdx = 0
+  const weeks: { date: string; seconds: number; dow: number }[][] = []
+  let wi = 0
   for (const cell of cells) {
-    const d = new Date(cell.date).getDay()
-    if (d === 0 && weeks.length > 0) weekIdx++
-    if (!weeks[weekIdx]) weeks[weekIdx] = []
-    weeks[weekIdx].push(cell)
+    if (cell.dow === 0 && weeks.length > 0) wi++
+    if (!weeks[wi]) weeks[wi] = []
+    weeks[wi].push(cell)
   }
 
+  const MONTHS = ['1月', '2月', '3月', '4月', '5月', '6月', '7月', '8月', '9月', '10月', '11月', '12月']
+  const monthLabels: { label: string; col: number }[] = []
+  let lastMonth = -1
+  weeks.forEach((week, colIdx) => {
+    const firstDay = week.find((c) => {
+      const m = new Date(c.date).getMonth()
+      if (m !== lastMonth) {
+        lastMonth = m
+        return true
+      }
+      return false
+    })
+    if (firstDay) {
+      monthLabels.push({ label: MONTHS[new Date(firstDay.date).getMonth()], col: colIdx })
+    }
+  })
+
   const dayLabels = ['', '一', '', '三', '', '五', '']
+  const cellSize = 11
+  const gap = 2
 
   return (
-    <div className="flex gap-0.5">
-      <div className="flex flex-col gap-0.5 mr-1 pt-0">
-        {dayLabels.map((label, i) => (
-          <div key={i} className="h-[13px] text-[9px] text-zinc-600 flex items-center justify-end w-4">
-            {label}
+    <div>
+      <div className="overflow-x-auto">
+        <div style={{ display: 'inline-flex', flexDirection: 'column', minWidth: 'fit-content' }}>
+          <div className="flex" style={{ marginLeft: cellSize + gap + 4, marginBottom: 2 }}>
+            {monthLabels.map(({ label, col }, i) => {
+              const nextCol = monthLabels[i + 1]?.col ?? weeks.length
+              const span = nextCol - col
+              return (
+                <div
+                  key={`${label}-${col}`}
+                  className="text-[9px] text-zinc-500"
+                  style={{ width: span * (cellSize + gap), flexShrink: 0 }}
+                >
+                  {label}
+                </div>
+              )
+            })}
           </div>
-        ))}
-      </div>
-      <div className="flex gap-0.5 flex-1">
-        {weeks.map((week, wi) => (
-          <div key={wi} className="flex flex-col gap-0.5">
-            {week.map((cell) => (
-              <div
-                key={cell.date}
-                className="w-[13px] h-[13px] rounded-sm"
-                style={{ backgroundColor: getColor(cell.seconds) }}
-                title={`${cell.date}: ${formatDuration(cell.seconds)}`}
-              />
+
+          <div className="flex" style={{ gap }}>
+            <div className="flex flex-col" style={{ gap, marginRight: 4 }}>
+              {dayLabels.map((label, i) => (
+                <div key={i} style={{ height: cellSize, fontSize: 9, lineHeight: `${cellSize}px` }} className="text-zinc-600 text-right w-3">
+                  {label}
+                </div>
+              ))}
+            </div>
+            {weeks.map((week, wi) => (
+              <div key={wi} className="flex flex-col" style={{ gap }}>
+                {Array.from({ length: 7 }, (_, dow) => {
+                  const cell = week.find((c) => c.dow === dow)
+                  if (!cell) return <div key={dow} style={{ width: cellSize, height: cellSize }} />
+                  return (
+                    <div
+                      key={cell.date}
+                      className="rounded-sm"
+                      style={{ width: cellSize, height: cellSize, backgroundColor: getColor(cell.seconds) }}
+                      title={`${cell.date}: ${formatDuration(cell.seconds)}`}
+                    />
+                  )
+                })}
+              </div>
             ))}
           </div>
-        ))}
+        </div>
       </div>
-      <div className="flex items-end gap-1 ml-2">
+
+      <div className="flex items-center justify-end gap-1 mt-2">
         <span className="text-[9px] text-zinc-600">少</span>
         {[0, 0.25, 0.5, 0.75, 1].map((r, i) => (
           <div
             key={i}
-            className="w-[10px] h-[10px] rounded-sm"
-            style={{ backgroundColor: getColor(r * maxSeconds) }}
+            className="rounded-sm"
+            style={{ width: 10, height: 10, backgroundColor: getColor(r * maxSeconds) }}
           />
         ))}
         <span className="text-[9px] text-zinc-600">多</span>
