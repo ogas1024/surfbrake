@@ -35,38 +35,67 @@ const TOP_COLORS = [
 export default function Habits({ settings }: Props) {
   const [range, setRange] = useState<DateRange>('7d')
   const [records, setRecords] = useState<TimeRecord[]>([])
+  const [todayStats, setTodayStats] = useState<{ host: string; seconds: number }[]>([])
 
   const days = range === '7d' ? 7 : 30
+  const today = getLogicalDate(settings.dayResetHour)
 
   useEffect(() => {
     const startDate = getDateNDaysAgo(days - 1, settings.dayResetHour)
-    const endDate = getLogicalDate(settings.dayResetHour)
-    browser.runtime.sendMessage({ type: 'GET_RECORDS_RANGE', startDate, endDate }).then((r: any) => {
+    Promise.all([
+      browser.runtime.sendMessage({ type: 'GET_RECORDS_RANGE', startDate, endDate: today }),
+      browser.runtime.sendMessage({ type: 'GET_TODAY_STATS' }),
+    ]).then(([r, stats]) => {
       setRecords(r ?? [])
+      setTodayStats(stats ?? [])
     })
-  }, [range, days, settings.dayResetHour])
+  }, [range, days, settings.dayResetHour, today])
+
+  const allRecords = [...records]
+  const todayRecordHosts = new Set(records.filter((r) => r.date === today).map((r) => r.host))
+  for (const s of todayStats) {
+    if (!todayRecordHosts.has(s.host)) {
+      allRecords.push({ date: today, host: s.host, seconds: s.seconds })
+    }
+  }
 
   const siteAgg = new Map<string, number>()
-  for (const r of records) {
+  for (const r of allRecords) {
     siteAgg.set(r.host, (siteAgg.get(r.host) ?? 0) + r.seconds)
   }
   const topSites = Array.from(siteAgg.entries())
     .sort((a, b) => b[1] - a[1])
     .slice(0, 8)
 
-  const totalSeconds = records.reduce((s, r) => s + r.seconds, 0)
-  const uniqueDates = new Set(records.map((r) => r.date))
+  const totalSeconds = allRecords.reduce((s, r) => s + r.seconds, 0)
+  const uniqueDates = new Set(allRecords.map((r) => r.date))
   const activeDays = uniqueDates.size || 1
   const avgDaily = Math.round(totalSeconds / activeDays)
   const uniqueSites = siteAgg.size
 
   const dateAgg = new Map<string, number>()
-  for (const r of records) {
+  for (const r of allRecords) {
     dateAgg.set(r.date, (dateAgg.get(r.date) ?? 0) + r.seconds)
   }
   const dailyValues = Array.from(dateAgg.values())
   const busiestDay = dailyValues.length > 0 ? Math.max(...dailyValues) : 0
   const quietestDay = dailyValues.length > 0 ? Math.min(...dailyValues) : 0
+  const busiestDate = Array.from(dateAgg.entries()).find(([, v]) => v === busiestDay)?.[0] ?? ''
+  const quietestDate = Array.from(dateAgg.entries()).find(([, v]) => v === quietestDay)?.[0] ?? ''
+
+  const dailySorted = Array.from(dateAgg.entries()).sort((a, b) => a[0].localeCompare(b[0]))
+
+  const siteDailyData = topSites.slice(0, 5).map(([host]) => {
+    const hostRecords = allRecords.filter((r) => r.host === host)
+    const hostByDate = new Map<string, number>()
+    for (const r of hostRecords) {
+      hostByDate.set(r.date, (hostByDate.get(r.date) ?? 0) + r.seconds)
+    }
+    return {
+      host,
+      data: dailySorted.map(([date]) => Math.round((hostByDate.get(date) ?? 0) / 60)),
+    }
+  })
 
   return (
     <div>
@@ -163,14 +192,65 @@ export default function Habits({ settings }: Props) {
         </section>
       </div>
 
+      {siteDailyData.length > 0 && dailySorted.length > 1 && (
+        <section className="bg-zinc-900/50 rounded-lg border border-zinc-800/50 p-4 mb-6">
+          <h3 className="text-sm font-medium text-zinc-300 mb-3">TOP 5 站点趋势</h3>
+          <div style={{ height: 200 }}>
+            <Bar
+              data={{
+                labels: dailySorted.map(([d]) => d.slice(5)),
+                datasets: siteDailyData.map(({ host, data }, i) => ({
+                  label: host,
+                  data,
+                  backgroundColor: TOP_COLORS[i] + '80',
+                  borderColor: TOP_COLORS[i],
+                  borderWidth: 1,
+                  borderRadius: 2,
+                })),
+              }}
+              options={{
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                  legend: {
+                    position: 'bottom',
+                    labels: { color: '#a1a1aa', font: { size: 10 }, boxWidth: 10, padding: 12 },
+                  },
+                  tooltip: {
+                    callbacks: {
+                      label: (ctx) => `${ctx.dataset.label}: ${ctx.raw}m`,
+                    },
+                  },
+                },
+                scales: {
+                  x: {
+                    stacked: true,
+                    grid: { display: false },
+                    ticks: { color: '#71717a', font: { size: 10 }, maxRotation: range === '30d' ? 45 : 0 },
+                  },
+                  y: {
+                    stacked: true,
+                    grid: { color: 'rgba(113,113,122,0.2)' },
+                    ticks: { color: '#71717a', font: { size: 10 }, callback: (v) => `${v}m` },
+                    beginAtZero: true,
+                  },
+                },
+              }}
+            />
+          </div>
+        </section>
+      )}
+
       <div className="grid grid-cols-2 gap-4">
         <section className="bg-zinc-900/50 rounded-lg border border-zinc-800/50 p-4">
           <h3 className="text-sm font-medium text-zinc-300 mb-1">最繁忙的一天</h3>
           <div className="text-2xl font-bold text-indigo-400 tabular-nums">{formatDuration(busiestDay)}</div>
+          {busiestDate && <div className="text-xs text-zinc-500 mt-1">{busiestDate}</div>}
         </section>
         <section className="bg-zinc-900/50 rounded-lg border border-zinc-800/50 p-4">
           <h3 className="text-sm font-medium text-zinc-300 mb-1">最安静的一天</h3>
           <div className="text-2xl font-bold text-emerald-400 tabular-nums">{formatDuration(quietestDay)}</div>
+          {quietestDate && <div className="text-xs text-zinc-500 mt-1">{quietestDate}</div>}
         </section>
       </div>
     </div>

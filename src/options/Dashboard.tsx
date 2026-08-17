@@ -46,6 +46,7 @@ export default function Dashboard({ rules, groups, settings }: Props) {
   const [todayStats, setTodayStats] = useState<{ host: string; seconds: number }[]>([])
   const [range, setRange] = useState<DateRange>('7d')
   const [historyRecords, setHistoryRecords] = useState<TimeRecord[]>([])
+  const [calendarRecords, setCalendarRecords] = useState<TimeRecord[]>([])
   const [blockEvents, setBlockEvents] = useState<BlockEvent[]>([])
 
   const today = getLogicalDate(settings.dayResetHour)
@@ -67,6 +68,13 @@ export default function Dashboard({ rules, groups, settings }: Props) {
       setBlockEvents(events ?? [])
     })
   }, [range, today, days, settings.dayResetHour])
+
+  useEffect(() => {
+    const startDate = getDateNDaysAgo(90, settings.dayResetHour)
+    browser.runtime.sendMessage({ type: 'GET_RECORDS_RANGE', startDate, endDate: today }).then((r: any) => {
+      setCalendarRecords(r ?? [])
+    })
+  }, [today, settings.dayResetHour])
 
   const todayTotal = todayStats.reduce((s, r) => s + r.seconds, 0)
   const topToday = todayStats.slice(0, 8)
@@ -94,19 +102,40 @@ export default function Dashboard({ rules, groups, settings }: Props) {
     return historyRecords.filter((r) => r.date === date).reduce((s, r) => s + r.seconds, 0)
   })
 
+  const prevPeriodStart = getDateNDaysAgo(days * 2 - 1, settings.dayResetHour)
+  const prevPeriodEnd = getDateNDaysAgo(days, settings.dayResetHour)
+  const currentTotal = dailyTotals.reduce((s, v) => s + v, 0)
+  const prevTotal = historyRecords
+    .filter((r) => r.date >= prevPeriodStart && r.date <= prevPeriodEnd)
+    .reduce((s, r) => s + r.seconds, 0)
+  const changePercent = prevTotal > 0 ? Math.round(((currentTotal - prevTotal) / prevTotal) * 100) : null
+
   const softCount = blockEvents.filter((e) => e.type === 'soft').length
   const hardCount = blockEvents.filter((e) => e.type === 'hard').length
   const passCount = blockEvents.filter((e) => e.outcome === 'passed').length
+
+  const calendarDailyMap = new Map<string, number>()
+  for (const r of calendarRecords) {
+    calendarDailyMap.set(r.date, (calendarDailyMap.get(r.date) ?? 0) + r.seconds)
+  }
+  if (todayTotal > 0) {
+    calendarDailyMap.set(today, todayTotal)
+  }
 
   return (
     <div>
       <h2 className="text-lg font-semibold mb-6">仪表盘</h2>
 
-      <div className="grid grid-cols-4 gap-3 mb-6">
+      <div className="grid grid-cols-5 gap-3 mb-6">
         <SummaryCard label="今日总时长" value={formatDuration(todayTotal)} />
         <SummaryCard label="今日站点数" value={`${todayStats.length}`} />
+        <SummaryCard
+          label={range === '7d' ? '本周 vs 上周' : '本月 vs 上月'}
+          value={changePercent !== null ? `${changePercent > 0 ? '+' : ''}${changePercent}%` : '--'}
+          valueColor={changePercent !== null ? (changePercent > 0 ? 'text-red-400' : 'text-emerald-400') : undefined}
+        />
         <SummaryCard label="软摩擦" value={`${softCount}`} sub={range === '7d' ? '近7天' : '近30天'} />
-        <SummaryCard label="硬门槛" value={`${hardCount}`} sub={range === '7d' ? '近7天' : '近30天'} />
+        <SummaryCard label="硬门槛 / 放行" value={`${hardCount} / ${passCount}`} sub={range === '7d' ? '近7天' : '近30天'} />
       </div>
 
       <div className="grid grid-cols-5 gap-4 mb-6">
@@ -202,7 +231,7 @@ export default function Dashboard({ rules, groups, settings }: Props) {
         </section>
       )}
 
-      <section className="bg-zinc-900/50 rounded-lg border border-zinc-800/50 p-4">
+      <section className="bg-zinc-900/50 rounded-lg border border-zinc-800/50 p-4 mb-6">
         <div className="flex items-center justify-between mb-3">
           <h3 className="text-sm font-medium text-zinc-300">浏览趋势</h3>
           <div className="flex gap-1 bg-zinc-800 rounded-md p-0.5">
@@ -219,7 +248,7 @@ export default function Dashboard({ rules, groups, settings }: Props) {
             ))}
           </div>
         </div>
-        <div style={{ height: 200 }}>
+        <div style={{ height: 180 }}>
           <Bar
             data={{
               labels: dateList.map((d) => d.slice(5)),
@@ -250,11 +279,7 @@ export default function Dashboard({ rules, groups, settings }: Props) {
                 },
                 y: {
                   grid: { color: 'rgba(113,113,122,0.2)' },
-                  ticks: {
-                    color: '#71717a',
-                    font: { size: 10 },
-                    callback: (v) => `${v}m`,
-                  },
+                  ticks: { color: '#71717a', font: { size: 10 }, callback: (v) => `${v}m` },
                   beginAtZero: true,
                 },
               },
@@ -262,16 +287,95 @@ export default function Dashboard({ rules, groups, settings }: Props) {
           />
         </div>
       </section>
+
+      <section className="bg-zinc-900/50 rounded-lg border border-zinc-800/50 p-4">
+        <h3 className="text-sm font-medium text-zinc-300 mb-3">活跃日历（近 13 周）</h3>
+        <ContributionCalendar dailyMap={calendarDailyMap} resetHour={settings.dayResetHour} />
+      </section>
     </div>
   )
 }
 
-function SummaryCard({ label, value, sub }: { label: string; value: string; sub?: string }) {
+function SummaryCard({ label, value, sub, valueColor }: { label: string; value: string; sub?: string; valueColor?: string }) {
   return (
     <div className="bg-zinc-900/50 rounded-lg border border-zinc-800/50 p-3">
       <div className="text-xs text-zinc-500 mb-1">{label}</div>
-      <div className="text-xl font-bold text-zinc-100 tabular-nums">{value}</div>
+      <div className={`text-xl font-bold tabular-nums ${valueColor ?? 'text-zinc-100'}`}>{value}</div>
       {sub && <div className="text-[10px] text-zinc-600 mt-0.5">{sub}</div>}
+    </div>
+  )
+}
+
+function ContributionCalendar({ dailyMap, resetHour }: { dailyMap: Map<string, number>; resetHour: number }) {
+  const today = getLogicalDate(resetHour)
+  const todayDate = new Date(today)
+  const dayOfWeek = todayDate.getDay()
+
+  const totalCells = 13 * 7
+  const cells: { date: string; seconds: number }[] = []
+  for (let i = totalCells - 1 - (6 - dayOfWeek); i >= 0; i--) {
+    const d = new Date(todayDate)
+    d.setDate(d.getDate() - i)
+    const dateStr = d.toISOString().slice(0, 10)
+    cells.push({ date: dateStr, seconds: dailyMap.get(dateStr) ?? 0 })
+  }
+
+  const maxSeconds = Math.max(1, ...cells.map((c) => c.seconds))
+
+  function getColor(seconds: number): string {
+    if (seconds === 0) return 'rgb(39,39,42)'
+    const ratio = seconds / maxSeconds
+    if (ratio < 0.25) return 'rgba(99,102,241,0.25)'
+    if (ratio < 0.5) return 'rgba(99,102,241,0.45)'
+    if (ratio < 0.75) return 'rgba(99,102,241,0.65)'
+    return 'rgba(99,102,241,0.9)'
+  }
+
+  const weeks: { date: string; seconds: number }[][] = []
+  let weekIdx = 0
+  for (const cell of cells) {
+    const d = new Date(cell.date).getDay()
+    if (d === 0 && weeks.length > 0) weekIdx++
+    if (!weeks[weekIdx]) weeks[weekIdx] = []
+    weeks[weekIdx].push(cell)
+  }
+
+  const dayLabels = ['', '一', '', '三', '', '五', '']
+
+  return (
+    <div className="flex gap-0.5">
+      <div className="flex flex-col gap-0.5 mr-1 pt-0">
+        {dayLabels.map((label, i) => (
+          <div key={i} className="h-[13px] text-[9px] text-zinc-600 flex items-center justify-end w-4">
+            {label}
+          </div>
+        ))}
+      </div>
+      <div className="flex gap-0.5 flex-1">
+        {weeks.map((week, wi) => (
+          <div key={wi} className="flex flex-col gap-0.5">
+            {week.map((cell) => (
+              <div
+                key={cell.date}
+                className="w-[13px] h-[13px] rounded-sm"
+                style={{ backgroundColor: getColor(cell.seconds) }}
+                title={`${cell.date}: ${formatDuration(cell.seconds)}`}
+              />
+            ))}
+          </div>
+        ))}
+      </div>
+      <div className="flex items-end gap-1 ml-2">
+        <span className="text-[9px] text-zinc-600">少</span>
+        {[0, 0.25, 0.5, 0.75, 1].map((r, i) => (
+          <div
+            key={i}
+            className="w-[10px] h-[10px] rounded-sm"
+            style={{ backgroundColor: getColor(r * maxSeconds) }}
+          />
+        ))}
+        <span className="text-[9px] text-zinc-600">多</span>
+      </div>
     </div>
   )
 }

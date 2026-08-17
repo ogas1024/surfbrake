@@ -58,7 +58,8 @@ function getHostFromUrl(url: string | undefined): string | null {
   try {
     const parsed = new URL(url)
     if (parsed.protocol === 'about:' || parsed.protocol === 'moz-extension:') return null
-    return parsed.hostname
+    const host = parsed.hostname
+    return host.startsWith('www.') ? host.slice(4) : host
   } catch {
     return null
   }
