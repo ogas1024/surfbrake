@@ -6,7 +6,7 @@ import {
 } from 'chart.js'
 import { Doughnut } from 'react-chartjs-2'
 import { formatDuration } from '../../shared/date-utils'
-import type { SiteRule, Group } from '../../shared/types'
+import type { SiteRule, Group, BudgetStats } from '../../shared/types'
 import { migrateRule } from '../../shared/types'
 import { hostMatchesRule } from '../../shared/match-utils'
 
@@ -29,6 +29,7 @@ export default function App() {
   const [groups, setGroups] = useState<Group[]>([])
   const [view, setView] = useState<'chart' | 'list'>('chart')
   const [whitelistRemaining, setWhitelistRemaining] = useState(0)
+  const [budgetStats, setBudgetStats] = useState<BudgetStats | null>(null)
 
   const totalSeconds = stats.reduce((sum, s) => sum + s.seconds, 0)
   const activeStat = stats.find((s) => s.host === activeHost)
@@ -48,10 +49,15 @@ export default function App() {
       setRules(storedRules)
       setGroups(storedGroups)
       if (host) {
-        const wl = await browser.runtime.sendMessage({ type: 'GET_TEMP_WHITELIST', host }) as { remaining: number }
+        const [wl, budget] = await Promise.all([
+          browser.runtime.sendMessage({ type: 'GET_TEMP_WHITELIST', host }) as Promise<{ remaining: number }>,
+          browser.runtime.sendMessage({ type: 'GET_BUDGET_STATUS', host }) as Promise<{ stats: BudgetStats | null }>,
+        ])
         setWhitelistRemaining(wl.remaining)
+        setBudgetStats(budget.stats)
       } else {
         setWhitelistRemaining(0)
+        setBudgetStats(null)
       }
     }
 
@@ -98,6 +104,42 @@ export default function App() {
               {formatDuration(activeStat?.seconds ?? 0)}
             </span>
           </div>
+          {budgetStats && (budgetStats.siteRemainingSeconds != null || budgetStats.groupRemainingSeconds != null) && (
+            <div className="mt-2 pt-2 border-t border-zinc-700/50 space-y-1.5">
+              {budgetStats.siteRemainingSeconds != null && budgetStats.siteBudgetMinutes != null && (
+                <div>
+                  <div className="flex items-center justify-between mb-0.5">
+                    <span className="text-[10px] text-zinc-500">站点预算</span>
+                    <span className="text-[10px] text-zinc-400 font-mono tabular-nums">
+                      {formatDuration(budgetStats.siteRemainingSeconds)} / {formatDuration(budgetStats.siteBudgetMinutes * 60)}
+                    </span>
+                  </div>
+                  <div className="h-1 bg-zinc-700 rounded-full overflow-hidden">
+                    <div
+                      className={`h-full rounded-full ${budgetStats.siteRemainingSeconds <= 0 ? 'bg-red-500' : budgetStats.siteRemainingSeconds < budgetStats.siteBudgetMinutes * 12 ? 'bg-amber-500' : 'bg-emerald-500'}`}
+                      style={{ width: `${Math.max(0, Math.min(100, (1 - budgetStats.siteRemainingSeconds / (budgetStats.siteBudgetMinutes * 60)) * 100))}%` }}
+                    />
+                  </div>
+                </div>
+              )}
+              {budgetStats.groupName && budgetStats.groupRemainingSeconds != null && budgetStats.groupBudgetMinutes != null && (
+                <div>
+                  <div className="flex items-center justify-between mb-0.5">
+                    <span className="text-[10px] text-zinc-500">{budgetStats.groupName}</span>
+                    <span className="text-[10px] text-zinc-400 font-mono tabular-nums">
+                      {formatDuration(budgetStats.groupRemainingSeconds)} / {formatDuration(budgetStats.groupBudgetMinutes * 60)}
+                    </span>
+                  </div>
+                  <div className="h-1 bg-zinc-700 rounded-full overflow-hidden">
+                    <div
+                      className={`h-full rounded-full ${budgetStats.groupRemainingSeconds <= 0 ? 'bg-red-500' : budgetStats.groupRemainingSeconds < budgetStats.groupBudgetMinutes * 12 ? 'bg-amber-500' : 'bg-emerald-500'}`}
+                      style={{ width: `${Math.max(0, Math.min(100, (1 - budgetStats.groupRemainingSeconds / (budgetStats.groupBudgetMinutes * 60)) * 100))}%` }}
+                    />
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
           {whitelistRemaining > 0 ? (
             <div className="flex items-center justify-between mt-2 pt-2 border-t border-zinc-700/50">
               <span className="text-[10px] text-amber-400">

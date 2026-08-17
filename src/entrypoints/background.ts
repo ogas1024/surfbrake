@@ -104,6 +104,9 @@ export default defineBackground(async () => {
       case 'GET_CHALLENGE':
         return getRandomQuestion()
 
+      case 'GET_BUDGET_STATUS':
+        return checkBudget(message.host, message.url)
+
       case 'GET_RECORDS_RANGE':
         return getRecordsForDateRange(message.startDate, message.endDate)
 
