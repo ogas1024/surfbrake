@@ -28,15 +28,15 @@ function getDateNDaysAgo(n: number, resetHour: number): string {
 }
 
 const TOP_COLORS = [
-  '#C96442', '#8B6CC1', '#D47580', '#D4A13A',
-  '#5BA884', '#6B8EBE', '#C4854C', '#7BA4A8',
+  '#C49A85', '#A594C0', '#C29BA0', '#BBA97E',
+  '#82AD95', '#92A4BF', '#C0A080', '#8AABAF',
 ]
 
 const CHART_TOOLTIP = {
-  backgroundColor: '#FDFCFA',
-  titleColor: '#1B1A18',
-  bodyColor: '#6F6B65',
-  borderColor: '#E0DCD4',
+  backgroundColor: '#FDFCFB',
+  titleColor: '#1A1918',
+  bodyColor: '#706E69',
+  borderColor: '#E3E1DC',
   borderWidth: 1,
   cornerRadius: 10,
   padding: 10,
@@ -110,13 +110,13 @@ export default function Habits({ settings }: Props) {
   return (
     <div>
       <div className="flex items-center justify-between mb-8">
-        <h2 className="text-xl font-semibold">习惯分析</h2>
-        <div className="inline-flex bg-sand-200 rounded-xl p-0.5">
+        <h2 className="text-xl font-display font-medium">习惯分析</h2>
+        <div className="inline-flex bg-sand-100 rounded-xl p-0.5">
           {([['7d', '近7天'], ['30d', '近30天']] as const).map(([key, label]) => (
             <button
               key={key}
               onClick={() => setRange(key)}
-              className={`text-xs px-3 py-1 rounded-lg transition-all ${
+              className={`text-xs h-7 px-3.5 rounded-[9px] font-medium transition-all ${
                 range === key ? 'bg-white text-sand-900 shadow-sm' : 'text-sand-500 hover:text-sand-700'
               }`}
             >
@@ -134,7 +134,7 @@ export default function Habits({ settings }: Props) {
       </div>
 
       <div className="grid grid-cols-2 gap-4 mb-8">
-        <section className="bg-white rounded-2xl border border-sand-200 p-5">
+        <section className="bg-white rounded-2xl border border-sand-200/60 shadow-sm p-5">
           <h3 className="text-sm font-medium text-sand-700 mb-4">TOP 8 站点</h3>
           {topSites.length > 0 ? (
             <div className="space-y-2.5">
@@ -165,7 +165,7 @@ export default function Habits({ settings }: Props) {
           )}
         </section>
 
-        <section className="bg-white rounded-2xl border border-sand-200 p-5">
+        <section className="bg-white rounded-2xl border border-sand-200/60 shadow-sm p-5">
           <h3 className="text-sm font-medium text-sand-700 mb-4">时间分布</h3>
           {topSites.length > 0 ? (
             <div style={{ height: 200, display: 'flex', justifyContent: 'center' }}>
@@ -203,7 +203,7 @@ export default function Habits({ settings }: Props) {
       </div>
 
       {siteDailyData.length > 0 && dailySorted.length > 1 && (
-        <section className="bg-white rounded-2xl border border-sand-200 p-5 mb-8">
+        <section className="bg-white rounded-2xl border border-sand-200/60 shadow-sm p-5 mb-8">
           <h3 className="text-sm font-medium text-sand-700 mb-4">TOP 5 站点趋势</h3>
           <div style={{ height: 200 }}>
             <Bar
@@ -224,7 +224,7 @@ export default function Habits({ settings }: Props) {
                 plugins: {
                   legend: {
                     position: 'bottom',
-                    labels: { color: '#6F6B65', font: { size: 10 }, boxWidth: 10, padding: 12 },
+                    labels: { color: '#706E69', font: { size: 10 }, boxWidth: 10, padding: 12 },
                   },
                   tooltip: {
                     ...CHART_TOOLTIP,
@@ -237,12 +237,12 @@ export default function Habits({ settings }: Props) {
                   x: {
                     stacked: true,
                     grid: { display: false },
-                    ticks: { color: '#9B9690', font: { size: 10 }, maxRotation: range === '30d' ? 45 : 0 },
+                    ticks: { color: '#9C9A95', font: { size: 10 }, maxRotation: range === '30d' ? 45 : 0 },
                   },
                   y: {
                     stacked: true,
-                    grid: { color: '#EFECE5' },
-                    ticks: { color: '#9B9690', font: { size: 10 }, callback: (v) => `${v}m` },
+                    grid: { color: '#F0EEEB' },
+                    ticks: { color: '#9C9A95', font: { size: 10 }, callback: (v) => `${v}m` },
                     beginAtZero: true,
                   },
                 },
@@ -253,14 +253,14 @@ export default function Habits({ settings }: Props) {
       )}
 
       <div className="grid grid-cols-2 gap-4">
-        <section className="bg-white rounded-2xl border border-sand-200 p-5">
-          <h3 className="text-sm font-medium text-sand-500 mb-1.5">最繁忙的一天</h3>
-          <div className="text-2xl font-bold text-terra-400 tabular-nums">{formatDuration(busiestDay)}</div>
+        <section className="bg-white rounded-2xl border border-sand-200/60 shadow-sm p-5">
+          <h3 className="text-[13px] text-sand-500 mb-2">最繁忙的一天</h3>
+          <div className="text-2xl font-semibold text-terra-400 tabular-nums">{formatDuration(busiestDay)}</div>
           {busiestDate && <div className="text-xs text-sand-400 mt-1">{busiestDate}</div>}
         </section>
-        <section className="bg-white rounded-2xl border border-sand-200 p-5">
-          <h3 className="text-sm font-medium text-sand-500 mb-1.5">最安静的一天</h3>
-          <div className="text-2xl font-bold text-emerald-600 tabular-nums">{formatDuration(quietestDay)}</div>
+        <section className="bg-white rounded-2xl border border-sand-200/60 shadow-sm p-5">
+          <h3 className="text-[13px] text-sand-500 mb-2">最安静的一天</h3>
+          <div className="text-2xl font-semibold text-emerald-600 tabular-nums">{formatDuration(quietestDay)}</div>
           {quietestDate && <div className="text-xs text-sand-400 mt-1">{quietestDate}</div>}
         </section>
       </div>
@@ -270,9 +270,9 @@ export default function Habits({ settings }: Props) {
 
 function StatCard({ label, value }: { label: string; value: string }) {
   return (
-    <div className="bg-white rounded-2xl border border-sand-200 p-4">
-      <div className="text-xs text-sand-400 mb-1.5">{label}</div>
-      <div className="text-lg font-bold text-sand-900 tabular-nums">{value}</div>
+    <div className="bg-white rounded-2xl border border-sand-200/60 shadow-sm p-4">
+      <div className="text-[11px] text-sand-400 mb-2">{label}</div>
+      <div className="text-lg font-semibold text-sand-900 tabular-nums">{value}</div>
     </div>
   )
 }

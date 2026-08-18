@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import type { Group, SiteRule } from '../shared/types'
 
-const COLORS = ['#C96442', '#8B6CC1', '#D47580', '#D4A13A', '#5BA884', '#6B8EBE', '#C4854C', '#7BA4A8']
+const COLORS = ['#C49A85', '#A594C0', '#C29BA0', '#BBA97E', '#82AD95', '#92A4BF', '#C0A080', '#8AABAF']
 
 interface Props {
   groups: Group[]
@@ -54,53 +54,53 @@ export default function GroupManager({ groups, rules, onSave, onSaveRules }: Pro
   return (
     <div>
       <div className="flex items-center justify-between mb-8">
-        <h2 className="text-xl font-semibold">分组</h2>
-        <button onClick={startAdd} className="text-sm px-4 py-2 bg-sand-900 hover:bg-sand-800 text-white rounded-xl transition-colors">
+        <h2 className="text-xl font-display font-medium">分组</h2>
+        <button onClick={startAdd} className="h-9 px-5 text-sm font-medium bg-sand-900 hover:bg-sand-800 text-white rounded-xl transition-all active:scale-[0.97]">
           添加分组
         </button>
       </div>
 
       {editingId && (
-        <div className="bg-white rounded-2xl p-5 mb-4 border border-sand-200">
+        <div className="bg-white rounded-2xl p-5 mb-4 border border-sand-200/60 shadow-sm">
           <div className="space-y-4">
             <div>
-              <label className="block text-xs text-sand-500 mb-1.5">组名</label>
+              <label className="block text-[13px] text-sand-500 mb-1.5">组名</label>
               <input
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 placeholder="如：论坛、社交媒体"
-                className="w-full bg-white border border-sand-300 rounded-xl px-3 py-2 text-sm text-sand-900 placeholder-sand-400 focus:outline-none focus:border-terra-400"
+                className="w-full h-9 bg-white/60 border border-sand-200 rounded-xl px-3.5 text-sm text-sand-900 placeholder-sand-400 focus:outline-none focus:ring-2 focus:ring-terra-100 focus:border-terra-300 transition-colors"
                 autoFocus
               />
             </div>
             <div>
-              <label className="block text-xs text-sand-500 mb-1.5">每日预算（分钟）</label>
+              <label className="block text-[13px] text-sand-500 mb-1.5">每日预算（分钟）</label>
               <input
                 type="number"
                 value={budget}
                 onChange={(e) => setBudget(Math.max(1, parseInt(e.target.value) || 1))}
                 min={1}
-                className="w-32 bg-white border border-sand-300 rounded-xl px-3 py-2 text-sm text-sand-900 focus:outline-none focus:border-terra-400"
+                className="w-32 h-9 bg-white/60 border border-sand-200 rounded-xl px-3.5 text-sm text-sand-900 focus:outline-none focus:ring-2 focus:ring-terra-100 focus:border-terra-300 transition-colors"
               />
             </div>
             <div>
-              <label className="block text-xs text-sand-500 mb-1.5">颜色</label>
-              <div className="flex gap-2.5">
+              <label className="block text-[13px] text-sand-500 mb-2">颜色</label>
+              <div className="flex gap-3">
                 {COLORS.map((c) => (
                   <button
                     key={c}
                     onClick={() => setColor(c)}
-                    className={`w-7 h-7 rounded-full transition-transform ${color === c ? 'scale-125 ring-2 ring-terra-400 ring-offset-2 ring-offset-white' : 'hover:scale-110'}`}
+                    className={`w-7 h-7 rounded-full transition-all ${color === c ? 'scale-110 ring-2 ring-sand-900 ring-offset-2 ring-offset-white' : 'hover:scale-105'}`}
                     style={{ backgroundColor: c }}
                   />
                 ))}
               </div>
             </div>
             <div className="flex gap-2 pt-1">
-              <button onClick={save} className="text-sm px-4 py-2 bg-sand-900 hover:bg-sand-800 text-white rounded-xl transition-colors">
+              <button onClick={save} className="h-9 px-5 text-sm font-medium bg-sand-900 hover:bg-sand-800 text-white rounded-xl transition-all active:scale-[0.97]">
                 保存
               </button>
-              <button onClick={() => setEditingId(null)} className="text-sm px-4 py-2 bg-white border border-sand-300 hover:bg-sand-50 text-sand-600 rounded-xl transition-colors">
+              <button onClick={() => setEditingId(null)} className="h-9 px-5 text-sm font-medium bg-white border border-sand-200 hover:bg-sand-50 text-sand-600 rounded-xl transition-colors">
                 取消
               </button>
             </div>
@@ -113,10 +113,10 @@ export default function GroupManager({ groups, rules, onSave, onSaveRules }: Pro
       ) : (
         <div className="space-y-2">
           {groups.map((g) => (
-            <div key={g.id} className="flex items-center gap-3 bg-white rounded-2xl border border-sand-200 px-5 py-3.5 group">
+            <div key={g.id} className="flex items-center gap-3 bg-white rounded-2xl border border-sand-200/60 shadow-sm hover:shadow px-5 py-3.5 group transition-shadow duration-200">
               <div className="w-3 h-3 rounded-full shrink-0" style={{ backgroundColor: g.color }} />
               <div className="flex-1 min-w-0">
-                <span className="text-sm text-sand-800">{g.name}</span>
+                <span className="text-[13px] text-sand-800">{g.name}</span>
                 <span className="text-xs text-sand-400 ml-2">{g.dailyBudgetMinutes} 分钟/天</span>
                 {ruleCount(g.id) > 0 && (
                   <span className="text-xs text-sand-400 ml-2">{ruleCount(g.id)} 条规则</span>

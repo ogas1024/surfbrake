@@ -40,15 +40,15 @@ function getDateList(days: number, resetHour: number): string[] {
 }
 
 const PIE_COLORS = [
-  '#C96442', '#8B6CC1', '#D47580', '#D4A13A',
-  '#5BA884', '#6B8EBE', '#C4854C', '#7BA4A8',
+  '#C49A85', '#A594C0', '#C29BA0', '#BBA97E',
+  '#82AD95', '#92A4BF', '#C0A080', '#8AABAF',
 ]
 
 const CHART_TOOLTIP = {
-  backgroundColor: '#FDFCFA',
-  titleColor: '#1B1A18',
-  bodyColor: '#6F6B65',
-  borderColor: '#E0DCD4',
+  backgroundColor: '#FDFCFB',
+  titleColor: '#1A1918',
+  bodyColor: '#706E69',
+  borderColor: '#E3E1DC',
   borderWidth: 1,
   cornerRadius: 10,
   padding: 10,
@@ -144,7 +144,7 @@ export default function Dashboard({ rules, groups, settings, onSaveRules }: Prop
 
   return (
     <div>
-      <h2 className="text-xl font-semibold mb-8">仪表盘</h2>
+      <h2 className="text-xl font-display font-medium mb-8">仪表盘</h2>
 
       <div className="grid grid-cols-5 gap-3 mb-8">
         <SummaryCard label="今日总时长" value={formatDuration(todayTotal)} />
@@ -159,8 +159,8 @@ export default function Dashboard({ rules, groups, settings, onSaveRules }: Prop
       </div>
 
       <div className="grid grid-cols-5 gap-4 mb-8">
-        <section className="col-span-3 bg-white rounded-2xl border border-sand-200 p-5">
-          <div className="flex items-center justify-between mb-4">
+        <section className="col-span-3 bg-white rounded-2xl border border-sand-200/60 shadow-sm p-5">
+          <div className="flex items-center justify-between mb-5">
             <h3 className="text-sm font-medium text-sand-700">今日用时排行</h3>
             <span className="text-xs text-sand-400">{todayStats.length} 个站点</span>
           </div>
@@ -174,7 +174,7 @@ export default function Dashboard({ rules, groups, settings, onSaveRules }: Prop
                     <span className="text-xs text-sand-600 w-28 truncate shrink-0">{site.host}</span>
                     <div className="flex-1 h-4 bg-sand-100 rounded-lg overflow-hidden">
                       <div
-                        className="h-full bg-terra-300/60 rounded-lg transition-all"
+                        className="h-full bg-terra-200 rounded-lg transition-all"
                         style={{ width: `${pct}%` }}
                       />
                     </div>
@@ -199,7 +199,7 @@ export default function Dashboard({ rules, groups, settings, onSaveRules }: Prop
           )}
         </section>
 
-        <section className="col-span-2 bg-white rounded-2xl border border-sand-200 p-5">
+        <section className="col-span-2 bg-white rounded-2xl border border-sand-200/60 shadow-sm p-5">
           <h3 className="text-sm font-medium text-sand-700 mb-4">今日分布</h3>
           {topToday.length > 0 ? (
             <div style={{ height: 200, display: 'flex', justifyContent: 'center' }}>
@@ -208,14 +208,14 @@ export default function Dashboard({ rules, groups, settings, onSaveRules }: Prop
                   labels: [...topToday.map((s) => s.host), ...(otherToday > 0 ? ['其他'] : [])],
                   datasets: [{
                     data: [...topToday.map((s) => s.seconds), ...(otherToday > 0 ? [otherToday] : [])],
-                    backgroundColor: [...PIE_COLORS, '#E0DCD4'],
+                    backgroundColor: [...PIE_COLORS, '#E3E1DC'],
                     borderWidth: 0,
                   }],
                 }}
                 options={{
                   responsive: true,
                   maintainAspectRatio: false,
-                  cutout: '55%',
+                  cutout: '58%',
                   plugins: {
                     legend: { display: false },
                     tooltip: {
@@ -238,16 +238,16 @@ export default function Dashboard({ rules, groups, settings, onSaveRules }: Prop
       </div>
 
       {groupStats.length > 0 && (
-        <section className="bg-white rounded-2xl border border-sand-200 p-5 mb-8">
+        <section className="bg-white rounded-2xl border border-sand-200/60 shadow-sm p-5 mb-8">
           <h3 className="text-sm font-medium text-sand-700 mb-4">分组预算</h3>
-          <div className="grid gap-3.5">
+          <div className="grid gap-4">
             {groupStats.map(({ group, used, budget, pct }) => (
               <div key={group.id} className="flex items-center gap-4">
                 <div className="flex items-center gap-2.5 w-28 shrink-0">
                   <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: group.color }} />
                   <span className="text-sm text-sand-700 truncate">{group.name}</span>
                 </div>
-                <div className="flex-1 h-3 bg-sand-100 rounded-full overflow-hidden">
+                <div className="flex-1 h-2.5 bg-sand-100 rounded-full overflow-hidden">
                   <div
                     className={`h-full rounded-full transition-all ${pct >= 100 ? 'bg-red-500' : pct >= 80 ? 'bg-amber-500' : 'bg-terra-400'}`}
                     style={{ width: `${pct}%` }}
@@ -262,15 +262,15 @@ export default function Dashboard({ rules, groups, settings, onSaveRules }: Prop
         </section>
       )}
 
-      <section className="bg-white rounded-2xl border border-sand-200 p-5 mb-8">
+      <section className="bg-white rounded-2xl border border-sand-200/60 shadow-sm p-5 mb-8">
         <div className="flex items-center justify-between mb-4">
           <h3 className="text-sm font-medium text-sand-700">浏览趋势</h3>
-          <div className="inline-flex bg-sand-200 rounded-xl p-0.5">
+          <div className="inline-flex bg-sand-100 rounded-xl p-0.5">
             {([['7d', '7天'], ['30d', '30天']] as const).map(([key, label]) => (
               <button
                 key={key}
                 onClick={() => setRange(key)}
-                className={`text-xs px-3 py-1 rounded-lg transition-all ${
+                className={`text-xs h-6 px-3 rounded-[9px] font-medium transition-all ${
                   range === key ? 'bg-white text-sand-900 shadow-sm' : 'text-sand-500 hover:text-sand-700'
                 }`}
               >
@@ -286,8 +286,8 @@ export default function Dashboard({ rules, groups, settings, onSaveRules }: Prop
               datasets: [{
                 label: '浏览时长（分钟）',
                 data: dailyTotals.map((s) => Math.round(s / 60)),
-                backgroundColor: '#EBC9B8',
-                borderColor: '#C96442',
+                backgroundColor: '#E4D3C6',
+                borderColor: '#C49A85',
                 borderWidth: 1,
                 borderRadius: 4,
               }],
@@ -307,11 +307,11 @@ export default function Dashboard({ rules, groups, settings, onSaveRules }: Prop
               scales: {
                 x: {
                   grid: { display: false },
-                  ticks: { color: '#9B9690', font: { size: 10 }, maxRotation: range === '30d' ? 45 : 0 },
+                  ticks: { color: '#9C9A95', font: { size: 10 }, maxRotation: range === '30d' ? 45 : 0 },
                 },
                 y: {
-                  grid: { color: '#EFECE5' },
-                  ticks: { color: '#9B9690', font: { size: 10 }, callback: (v) => `${v}m` },
+                  grid: { color: '#F0EEEB' },
+                  ticks: { color: '#9C9A95', font: { size: 10 }, callback: (v) => `${v}m` },
                   beginAtZero: true,
                 },
               },
@@ -320,7 +320,7 @@ export default function Dashboard({ rules, groups, settings, onSaveRules }: Prop
         </div>
       </section>
 
-      <section className="bg-white rounded-2xl border border-sand-200 p-5">
+      <section className="bg-white rounded-2xl border border-sand-200/60 shadow-sm p-5">
         <h3 className="text-sm font-medium text-sand-700 mb-4">活跃日历</h3>
         <ContributionCalendar dailyMap={calendarDailyMap} resetHour={settings.dayResetHour} />
       </section>
@@ -330,9 +330,9 @@ export default function Dashboard({ rules, groups, settings, onSaveRules }: Prop
 
 function SummaryCard({ label, value, sub, valueColor }: { label: string; value: string; sub?: string; valueColor?: string }) {
   return (
-    <div className="bg-white rounded-2xl border border-sand-200 p-4">
-      <div className="text-xs text-sand-400 mb-1.5">{label}</div>
-      <div className={`text-xl font-bold tabular-nums ${valueColor ?? 'text-sand-900'}`}>{value}</div>
+    <div className="bg-white rounded-2xl border border-sand-200/60 shadow-sm p-4">
+      <div className="text-[11px] text-sand-400 mb-2">{label}</div>
+      <div className={`text-xl font-semibold tabular-nums ${valueColor ?? 'text-sand-900'}`}>{value}</div>
       {sub && <div className="text-[10px] text-sand-400 mt-1">{sub}</div>}
     </div>
   )
@@ -357,12 +357,12 @@ function ContributionCalendar({ dailyMap, resetHour }: { dailyMap: Map<string, n
   const maxSeconds = Math.max(1, ...cells.map((c) => c.seconds))
 
   function getColor(seconds: number): string {
-    if (seconds === 0) return '#EFECE5'
+    if (seconds === 0) return '#F0EEEB'
     const ratio = seconds / maxSeconds
-    if (ratio < 0.25) return '#F5E8E1'
-    if (ratio < 0.5) return '#EBC9B8'
-    if (ratio < 0.75) return '#DA8F6E'
-    return '#C96442'
+    if (ratio < 0.25) return '#E6D9CF'
+    if (ratio < 0.5) return '#D4BFB0'
+    if (ratio < 0.75) return '#C2A592'
+    return '#B08E78'
   }
 
   const weeks: { date: string; seconds: number; dow: number }[][] = []

@@ -10,12 +10,12 @@ import Habits from '../../options/Habits'
 type Page = 'dashboard' | 'records' | 'habits' | 'groups' | 'rules' | 'settings'
 
 const ICONS: Record<Page, string> = {
-  dashboard: 'M2 2h4v4H2zM8 2h4v4H8zM2 8h4v4H2zM8 8h4v4H8z',
-  records: 'M7 1a6 6 0 100 12A6 6 0 007 1zM7 4v3.5l2.5 1.5',
-  habits: 'M1 11l3-4 3 2 3-5 3 3',
-  groups: 'M1 3.5l2-2h4l1 2h4.5v9H1z',
-  rules: 'M7 1.5L2 4v3c0 2.8 2.2 5.2 5 6 2.8-.8 5-3.2 5-6V4z',
-  settings: 'M7 4a3 3 0 100 6 3 3 0 000-6zM7 1v2m0 8v2M1 7h2m8 0h2',
+  dashboard: 'M2.5 2.5h3.5v3.5h-3.5zM8 2.5h3.5v3.5H8zM2.5 8h3.5v3.5h-3.5zM8 8h3.5v3.5H8z',
+  records: 'M7 1.5a5.5 5.5 0 100 11 5.5 5.5 0 000-11zM7 4v3.2l2.2 1.3',
+  habits: 'M1.5 10.5l2.8-3.5 2.7 1.8 2.8-4.5 2.7 2.7',
+  groups: 'M1.5 4l2-2h4l1 1.5h4v8h-11z',
+  rules: 'M7 1.5L2.5 4v3c0 2.5 2 4.8 4.5 5.5 2.5-.7 4.5-3 4.5-5.5V4z',
+  settings: 'M7 4.5a2.5 2.5 0 100 5 2.5 2.5 0 000-5zM7 1.5v1.5m0 8v1.5M1.5 7H3m8 0h1.5',
 }
 
 interface NavSection {
@@ -56,14 +56,14 @@ export default function App() {
   return (
     <div className="min-h-screen bg-sand-100 text-sand-900 flex">
       <nav className="w-56 shrink-0 bg-sand-50 border-r border-sand-200 p-5 flex flex-col gap-7 fixed h-screen overflow-y-auto">
-        <div className="px-2 pt-1 pb-3">
-          <h1 className="text-lg font-semibold tracking-tight text-sand-900">SurfBrake</h1>
-          <span className="text-[10px] text-sand-400">v0.2</span>
+        <div className="px-3 pt-1 pb-3">
+          <h1 className="text-[17px] font-display font-medium tracking-tight text-sand-900">SurfBrake</h1>
+          <span className="text-[10px] text-sand-400 tracking-wide">v0.2</span>
         </div>
 
         {NAV.map((section) => (
           <div key={section.title}>
-            <div className="text-[10px] font-medium text-sand-400 uppercase tracking-widest px-2 mb-2">
+            <div className="text-[10px] font-medium text-sand-400 uppercase tracking-[0.12em] px-3 mb-2">
               {section.title}
             </div>
             <div className="space-y-0.5">
@@ -71,13 +71,16 @@ export default function App() {
                 <button
                   key={item.id}
                   onClick={() => setActivePage(item.id)}
-                  className={`w-full text-left text-sm px-3 py-2 rounded-xl transition-colors flex items-center gap-2.5 ${
+                  className={`w-full relative text-left text-[13px] pl-4 pr-3 py-2 rounded-xl transition-all flex items-center gap-2.5 ${
                     activePage === item.id
-                      ? 'bg-terra-50 text-terra-500 font-medium'
-                      : 'text-sand-500 hover:text-sand-800 hover:bg-sand-100'
+                      ? 'bg-sand-200/50 text-sand-900 font-medium'
+                      : 'text-sand-500 hover:text-sand-700 hover:bg-sand-100'
                   }`}
                 >
-                  <svg viewBox="0 0 14 14" className="w-4 h-4 shrink-0" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+                  {activePage === item.id && (
+                    <span className="absolute left-0.5 top-2 bottom-2 w-[3px] rounded-full bg-terra-400" />
+                  )}
+                  <svg viewBox="0 0 14 14" className="w-[15px] h-[15px] shrink-0" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round">
                     <path d={ICONS[item.id]} />
                   </svg>
                   {item.label}

@@ -76,26 +76,26 @@ export default function Records({ settings, rules, groups, onSaveRules, onNaviga
   return (
     <div>
       <div className="flex items-center justify-between mb-8">
-        <h2 className="text-xl font-semibold">浏览记录</h2>
+        <h2 className="text-xl font-display font-medium">浏览记录</h2>
         <div className="flex items-center gap-3">
           <input
             type="text"
             placeholder="搜索站点..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="text-sm bg-white border border-sand-300 rounded-xl px-3 py-1.5 text-sand-900 placeholder-sand-400 w-40 focus:outline-none focus:border-terra-400"
+            className="h-9 text-sm bg-white/60 border border-sand-200 rounded-xl px-3.5 text-sand-900 placeholder-sand-400 w-40 focus:outline-none focus:ring-2 focus:ring-terra-100 focus:border-terra-300 transition-colors"
           />
           <input
             type="date"
             value={date}
             onChange={(e) => setDate(e.target.value)}
-            className="text-sm bg-white border border-sand-300 rounded-xl px-3 py-1.5 text-sand-900 focus:outline-none focus:border-terra-400"
+            className="h-9 text-sm bg-white/60 border border-sand-200 rounded-xl px-3.5 text-sand-900 focus:outline-none focus:ring-2 focus:ring-terra-100 focus:border-terra-300 transition-colors"
           />
         </div>
       </div>
 
       {addingHost && (
-        <div className="bg-white rounded-2xl p-5 mb-4 border border-terra-200">
+        <div className="bg-white rounded-2xl p-5 mb-4 border border-terra-200/60 shadow-sm">
           <div className="text-sm text-sand-700 mb-3">
             将 <span className="font-mono text-terra-400">{addingHost}</span> 加入规则
           </div>
@@ -105,7 +105,7 @@ export default function Records({ settings, rules, groups, onSaveRules, onNaviga
               <select
                 value={addGroupId ?? ''}
                 onChange={(e) => setAddGroupId(e.target.value || null)}
-                className="text-sm bg-white border border-sand-300 rounded-xl px-2 py-1 text-sand-700 focus:outline-none focus:border-terra-400"
+                className="h-8 text-sm bg-white/60 border border-sand-200 rounded-xl px-2.5 text-sand-700 focus:outline-none focus:border-terra-300"
               >
                 <option value="">无</option>
                 {groups.map((g) => (
@@ -129,16 +129,16 @@ export default function Records({ settings, rules, groups, onSaveRules, onNaviga
                   value={addBudgetMinutes}
                   onChange={(e) => setAddBudgetMinutes(Math.max(1, parseInt(e.target.value) || 1))}
                   min={1}
-                  className="w-16 text-sm bg-white border border-sand-300 rounded-xl px-2 py-1 text-sand-900 focus:outline-none focus:border-terra-400"
+                  className="w-16 h-8 text-sm bg-white/60 border border-sand-200 rounded-xl px-2.5 text-sand-900 focus:outline-none focus:border-terra-300"
                 />
                 <span className="text-xs text-sand-400">分钟</span>
               </div>
             )}
             <div className="flex gap-2 ml-auto">
-              <button onClick={confirmQuickAdd} className="text-xs px-3 py-1.5 bg-sand-900 hover:bg-sand-800 text-white rounded-xl transition-colors">
+              <button onClick={confirmQuickAdd} className="h-8 px-4 text-[13px] font-medium bg-sand-900 hover:bg-sand-800 text-white rounded-xl transition-all active:scale-[0.97]">
                 添加
               </button>
-              <button onClick={() => setAddingHost(null)} className="text-xs px-3 py-1.5 bg-white border border-sand-300 hover:bg-sand-50 text-sand-600 rounded-xl transition-colors">
+              <button onClick={() => setAddingHost(null)} className="h-8 px-4 text-[13px] font-medium bg-white border border-sand-200 hover:bg-sand-50 text-sand-600 rounded-xl transition-colors">
                 取消
               </button>
             </div>
@@ -152,26 +152,26 @@ export default function Records({ settings, rules, groups, onSaveRules, onNaviga
         </div>
       )}
 
-      <div className="bg-white rounded-2xl border border-sand-200 overflow-hidden">
-        <div className="flex items-center justify-between px-5 py-3 border-b border-sand-100">
-          <span className="text-sm text-sand-500">
+      <div className="bg-white rounded-2xl border border-sand-200/60 shadow-sm overflow-hidden">
+        <div className="flex items-center justify-between px-5 py-3.5 border-b border-sand-100">
+          <span className="text-[13px] text-sand-500">
             {isToday ? '今日' : date} · {filtered.length} 个站点
           </span>
-          <span className="text-sm text-sand-500">总计 {formatDuration(totalSeconds)}</span>
+          <span className="text-[13px] text-sand-500">总计 {formatDuration(totalSeconds)}</span>
         </div>
 
         {filtered.length > 0 ? (
-          <div className="divide-y divide-sand-50">
+          <div className="divide-y divide-sand-100/60">
             {filtered.map((site, i) => {
               const managed = hasRule(site.host)
               return (
                 <div key={site.host} className="flex items-center gap-4 px-5 py-2.5 hover:bg-sand-50 transition-colors group">
                   <span className="text-xs text-sand-400 w-6 text-right tabular-nums">{i + 1}</span>
-                  <span className="text-sm text-sand-700 w-44 truncate shrink-0">{site.host}</span>
+                  <span className="text-[13px] text-sand-700 w-44 truncate shrink-0">{site.host}</span>
                   {managed && <span className="text-[10px] text-terra-400 bg-terra-50 px-1.5 py-0.5 rounded-lg shrink-0">已管控</span>}
                   <div className="flex-1 h-4 bg-sand-100 rounded-lg overflow-hidden">
                     <div
-                      className="h-full bg-terra-300/50 rounded-lg transition-all"
+                      className="h-full bg-terra-200/60 rounded-lg transition-all"
                       style={{ width: `${(site.seconds / maxSeconds) * 100}%` }}
                     />
                   </div>
