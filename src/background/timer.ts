@@ -156,6 +156,10 @@ export function getAllTodayStats(): { host: string; seconds: number }[] {
     .sort((a, b) => b.seconds - a.seconds)
 }
 
+export function getActiveTabId(): number | null {
+  return state.activeTabId
+}
+
 export function getActiveHost(): string | null {
   return state.activeHost
 }

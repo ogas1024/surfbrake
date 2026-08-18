@@ -1,4 +1,4 @@
-import { initTimer, handleIdleState, getTodaySecondsForHost, getAllTodayStats, getActiveHost, getActiveUrl } from '../background/timer'
+import { initTimer, handleIdleState, getTodaySecondsForHost, getAllTodayStats, getActiveTabId, getActiveHost, getActiveUrl } from '../background/timer'
 import { reloadRules } from '../background/rules'
 import { checkBudget, grantPass, setSoftCooldown, isSoftCooldown, getPassCount, isTempWhitelisted, addTempWhitelist, removeTempWhitelist, getTempWhitelistRemaining, cleanupExpired } from '../background/budget'
 import { getSettings, addBlockEvent, getRecordsForDateRange, getBlockEventsForDateRange, getAllTimeRecords, getAllBlockEvents, replaceAllData, purgeOldData } from '../background/storage'
@@ -26,12 +26,12 @@ export default defineBackground(async () => {
     const { status, stats } = checkBudget(host, getActiveUrl() ?? undefined)
     if (!stats) return
 
-    const [tab] = await browser.tabs.query({ active: true, currentWindow: true })
-    if (!tab?.id) return
+    const tabId = getActiveTabId()
+    if (!tabId) return
 
     if (status === 'blocked_site' || status === 'blocked_group') {
       const currentSettings = await getSettings()
-      browser.tabs.sendMessage(tab.id, {
+      browser.tabs.sendMessage(tabId, {
         type: 'SHOW_HARD',
         stats,
         passCount: getPassCount(host),
@@ -48,7 +48,7 @@ export default defineBackground(async () => {
     } else if (status === 'allowed') {
       const currentSettings = await getSettings()
       if (!isSoftCooldown(host, currentSettings.softCooldownMinutes)) {
-        browser.tabs.sendMessage(tab.id, {
+        browser.tabs.sendMessage(tabId, {
           type: 'SHOW_SOFT',
           stats,
         }).catch(() => {})

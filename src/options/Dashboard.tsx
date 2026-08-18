@@ -71,7 +71,7 @@ export default function Dashboard({ rules, groups, settings, onSaveRules }: Prop
   }, [])
 
   useEffect(() => {
-    const startDate = getDateNDaysAgo(days - 1, settings.dayResetHour)
+    const startDate = getDateNDaysAgo(days * 2 - 1, settings.dayResetHour)
     Promise.all([
       browser.runtime.sendMessage({ type: 'GET_RECORDS_RANGE', startDate, endDate: today }),
       browser.runtime.sendMessage({ type: 'GET_BLOCK_EVENTS_RANGE', startDate, endDate: today }),
@@ -118,9 +118,11 @@ export default function Dashboard({ rules, groups, settings, onSaveRules }: Prop
     .reduce((s, r) => s + r.seconds, 0)
   const changePercent = prevTotal > 0 ? Math.round(((currentTotal - prevTotal) / prevTotal) * 100) : null
 
-  const softCount = blockEvents.filter((e) => e.type === 'soft').length
-  const hardCount = blockEvents.filter((e) => e.type === 'hard').length
-  const passCount = blockEvents.filter((e) => e.outcome === 'passed').length
+  const currentPeriodStart = getDateNDaysAgo(days - 1, settings.dayResetHour)
+  const currentEvents = blockEvents.filter((e) => e.date >= currentPeriodStart)
+  const softCount = currentEvents.filter((e) => e.type === 'soft').length
+  const hardCount = currentEvents.filter((e) => e.type === 'hard').length
+  const passCount = currentEvents.filter((e) => e.outcome === 'passed').length
 
   function quickAdd(host: string) {
     if (!onSaveRules) return

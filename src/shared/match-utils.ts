@@ -1,5 +1,19 @@
 import type { SiteRule, MatchMode } from './types'
 
+const regexCache = new Map<string, RegExp | null>()
+
+function getCachedRegex(pattern: string): RegExp | null {
+  if (regexCache.has(pattern)) return regexCache.get(pattern)!
+  try {
+    const re = new RegExp(pattern)
+    regexCache.set(pattern, re)
+    return re
+  } catch {
+    regexCache.set(pattern, null)
+    return null
+  }
+}
+
 export function hostMatchesRule(host: string, rule: { pattern: string; matchMode: MatchMode }): boolean {
   switch (rule.matchMode) {
     case 'domain':
@@ -12,7 +26,7 @@ export function hostMatchesRule(host: string, rule: { pattern: string; matchMode
       return host === ruleHost
     }
     case 'regex':
-      try { return new RegExp(rule.pattern).test(host) } catch { return false }
+      return getCachedRegex(rule.pattern)?.test(host) ?? false
   }
 }
 

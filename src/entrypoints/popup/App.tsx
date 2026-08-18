@@ -64,7 +64,7 @@ export default function App() {
     }
 
     load()
-    const interval = setInterval(load, 2000)
+    const interval = setInterval(load, 5000)
     return () => clearInterval(interval)
   }, [])
 
