@@ -107,9 +107,11 @@ async function updateActiveTab() {
   updateBadge()
 }
 
+const badgeAPI = browser.browserAction ?? browser.action
+
 function updateBadge() {
   if (!state.activeHost) {
-    browser.action.setBadgeText({ text: '' })
+    badgeAPI.setBadgeText({ text: '' })
     return
   }
 
@@ -120,10 +122,10 @@ function updateBadge() {
   const total = saved + pending
 
   if (total < 60) {
-    browser.action.setBadgeText({ text: '' })
+    badgeAPI.setBadgeText({ text: '' })
   } else {
-    browser.action.setBadgeText({ text: formatBadgeTime(total) })
-    browser.action.setBadgeBackgroundColor({ color: '#6366f1' })
+    badgeAPI.setBadgeText({ text: formatBadgeTime(total) })
+    badgeAPI.setBadgeBackgroundColor({ color: '#6366f1' })
   }
 }
 
