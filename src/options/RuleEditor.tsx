@@ -5,7 +5,10 @@ interface Props {
   rules: SiteRule[]
   groups: Group[]
   onSave: (rules: SiteRule[]) => void
+  onSaveGroups: (groups: Group[]) => void
 }
+
+const GROUP_COLORS = ['#C49A85', '#A594C0', '#C29BA0', '#BBA97E', '#82AD95', '#92A4BF', '#C0A080', '#8AABAF']
 
 const MATCH_MODES: { value: MatchMode; label: string; hint: string; placeholder: string }[] = [
   { value: 'domain', label: '域名', hint: '匹配该域名及所有子域名', placeholder: 'linux.do' },
@@ -14,7 +17,7 @@ const MATCH_MODES: { value: MatchMode; label: string; hint: string; placeholder:
   { value: 'regex', label: '正则表达式', hint: '正则匹配主机名', placeholder: '.*\\.example\\.com' },
 ]
 
-export default function RuleEditor({ rules, groups, onSave }: Props) {
+export default function RuleEditor({ rules, groups, onSave, onSaveGroups }: Props) {
   const [editingId, setEditingId] = useState<string | null>(null)
   const [pattern, setPattern] = useState('')
   const [matchMode, setMatchMode] = useState<MatchMode>('domain')
@@ -22,6 +25,10 @@ export default function RuleEditor({ rules, groups, onSave }: Props) {
   const [budgetMinutes, setBudgetMinutes] = useState(10)
   const [groupId, setGroupId] = useState<string | null>(null)
   const [testUrl, setTestUrl] = useState('')
+  const [creatingGroup, setCreatingGroup] = useState(false)
+  const [newGroupName, setNewGroupName] = useState('')
+  const [newGroupBudget, setNewGroupBudget] = useState(30)
+  const [newGroupColor, setNewGroupColor] = useState(GROUP_COLORS[0])
 
   function startAdd() {
     setEditingId('__new__')
@@ -31,6 +38,31 @@ export default function RuleEditor({ rules, groups, onSave }: Props) {
     setBudgetMinutes(10)
     setGroupId(null)
     setTestUrl('')
+    setCreatingGroup(false)
+  }
+
+  function handleGroupSelect(value: string) {
+    if (value === '__create__') {
+      setCreatingGroup(true)
+      setNewGroupName('')
+      setNewGroupBudget(30)
+      setNewGroupColor(GROUP_COLORS[groups.length % GROUP_COLORS.length])
+    } else {
+      setGroupId(value || null)
+    }
+  }
+
+  function confirmCreateGroup() {
+    if (!newGroupName.trim()) return
+    const newGroup: Group = {
+      id: crypto.randomUUID(),
+      name: newGroupName.trim(),
+      dailyBudgetMinutes: newGroupBudget,
+      color: newGroupColor,
+    }
+    onSaveGroups([...groups, newGroup])
+    setGroupId(newGroup.id)
+    setCreatingGroup(false)
   }
 
   function startEdit(r: SiteRule) {
@@ -194,18 +226,69 @@ export default function RuleEditor({ rules, groups, onSave }: Props) {
 
             <div>
               <label className="block text-[13px] text-sand-500 mb-1.5">所属分组</label>
-              <select
-                value={groupId ?? ''}
-                onChange={(e) => setGroupId(e.target.value || null)}
-                className="w-full h-9 bg-white/60 border border-sand-200 rounded-xl px-3.5 text-sm text-sand-900 focus:outline-none focus:ring-2 focus:ring-terra-100 focus:border-terra-300 transition-colors"
-              >
-                <option value="">不属于任何分组</option>
-                {groups.map((g) => (
-                  <option key={g.id} value={g.id}>
-                    {g.name}（{g.dailyBudgetMinutes} 分钟/天）
-                  </option>
-                ))}
-              </select>
+              {creatingGroup ? (
+                <div className="rounded-xl border border-sand-200 bg-sand-50/50 p-3.5 space-y-3">
+                  <div className="flex gap-3">
+                    <div className="flex-1">
+                      <label className="block text-[11px] text-sand-400 mb-1">组名</label>
+                      <input
+                        value={newGroupName}
+                        onChange={(e) => setNewGroupName(e.target.value)}
+                        placeholder="如：论坛、社交媒体"
+                        className="w-full h-8 bg-white border border-sand-200 rounded-lg px-3 text-sm text-sand-900 placeholder-sand-400 focus:outline-none focus:ring-2 focus:ring-terra-100 focus:border-terra-300 transition-colors"
+                        autoFocus
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[11px] text-sand-400 mb-1">每日预算</label>
+                      <div className="flex items-center gap-1.5">
+                        <input
+                          type="number"
+                          value={newGroupBudget}
+                          onChange={(e) => setNewGroupBudget(Math.max(1, parseInt(e.target.value) || 1))}
+                          min={1}
+                          className="w-16 h-8 bg-white border border-sand-200 rounded-lg px-2.5 text-sm text-sand-900 focus:outline-none focus:ring-2 focus:ring-terra-100 focus:border-terra-300 transition-colors"
+                        />
+                        <span className="text-[11px] text-sand-400">分钟</span>
+                      </div>
+                    </div>
+                  </div>
+                  <div className="flex items-center justify-between">
+                    <div className="flex gap-2">
+                      {GROUP_COLORS.map((c) => (
+                        <button
+                          key={c}
+                          onClick={() => setNewGroupColor(c)}
+                          className={`w-5.5 h-5.5 rounded-full transition-all ${newGroupColor === c ? 'scale-110 ring-2 ring-sand-900 ring-offset-1 ring-offset-sand-50' : 'hover:scale-105'}`}
+                          style={{ backgroundColor: c }}
+                        />
+                      ))}
+                    </div>
+                    <div className="flex gap-2">
+                      <button onClick={confirmCreateGroup} className="h-7 px-3 text-xs font-medium bg-sand-900 hover:bg-sand-800 text-white rounded-lg transition-all active:scale-[0.97]">
+                        创建
+                      </button>
+                      <button onClick={() => setCreatingGroup(false)} className="h-7 px-3 text-xs font-medium text-sand-500 hover:text-sand-700 transition-colors">
+                        取消
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              ) : (
+                <select
+                  value={groupId ?? ''}
+                  onChange={(e) => handleGroupSelect(e.target.value)}
+                  className="w-full h-9 bg-white/60 border border-sand-200 rounded-xl px-3.5 text-sm text-sand-900 focus:outline-none focus:ring-2 focus:ring-terra-100 focus:border-terra-300 transition-colors"
+                >
+                  <option value="">不属于任何分组</option>
+                  {groups.map((g) => (
+                    <option key={g.id} value={g.id}>
+                      {g.name}（{g.dailyBudgetMinutes} 分钟/天）
+                    </option>
+                  ))}
+                  <option value="__create__">+ 新建分组...</option>
+                </select>
+              )}
             </div>
 
             <div className="flex gap-2 pt-1">
