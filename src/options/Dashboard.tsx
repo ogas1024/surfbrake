@@ -82,7 +82,7 @@ export default function Dashboard({ rules, groups, settings, onSaveRules }: Prop
   }, [range, today, days, settings.dayResetHour])
 
   useEffect(() => {
-    const startDate = getDateNDaysAgo(365, settings.dayResetHour)
+    const startDate = `${today.slice(0, 4)}-01-01`
     browser.runtime.sendMessage({ type: 'GET_RECORDS_RANGE', startDate, endDate: today }).then((r: any) => {
       setCalendarRecords(r ?? [])
     })
@@ -341,20 +341,27 @@ function SummaryCard({ label, value, sub, valueColor }: { label: string; value: 
 function ContributionCalendar({ dailyMap, resetHour }: { dailyMap: Map<string, number>; resetHour: number }) {
   const today = getLogicalDate(resetHour)
   const todayDate = new Date(today)
-  const dayOfWeek = todayDate.getDay()
+  const year = todayDate.getFullYear()
 
-  const totalDays = 53 * 7
-  const startOffset = totalDays - 1 - dayOfWeek
+  const jan1 = new Date(year, 0, 1)
+  const jan1Dow = jan1.getDay()
+  const gridStart = new Date(jan1)
+  gridStart.setDate(gridStart.getDate() - jan1Dow)
 
-  const cells: { date: string; seconds: number; dow: number }[] = []
-  for (let i = startOffset; i >= 0; i--) {
-    const d = new Date(todayDate)
-    d.setDate(d.getDate() - i)
-    const dateStr = d.toISOString().slice(0, 10)
-    cells.push({ date: dateStr, seconds: dailyMap.get(dateStr) ?? 0, dow: d.getDay() })
+  const cells: { date: string; seconds: number; dow: number; outside: boolean }[] = []
+  const cursor = new Date(gridStart)
+  while (cursor <= todayDate) {
+    const dateStr = cursor.toISOString().slice(0, 10)
+    cells.push({
+      date: dateStr,
+      seconds: dailyMap.get(dateStr) ?? 0,
+      dow: cursor.getDay(),
+      outside: cursor < jan1,
+    })
+    cursor.setDate(cursor.getDate() + 1)
   }
 
-  const maxSeconds = Math.max(1, ...cells.map((c) => c.seconds))
+  const maxSeconds = Math.max(1, ...cells.filter((c) => !c.outside).map((c) => c.seconds))
 
   function getColor(seconds: number): string {
     if (seconds === 0) return '#F0EEEB'
@@ -365,7 +372,7 @@ function ContributionCalendar({ dailyMap, resetHour }: { dailyMap: Map<string, n
     return '#B08E78'
   }
 
-  const weeks: { date: string; seconds: number; dow: number }[][] = []
+  const weeks: { date: string; seconds: number; dow: number; outside: boolean }[][] = []
   let wi = 0
   for (const cell of cells) {
     if (cell.dow === 0 && weeks.length > 0) wi++
@@ -377,16 +384,14 @@ function ContributionCalendar({ dailyMap, resetHour }: { dailyMap: Map<string, n
   const monthLabels: { label: string; col: number }[] = []
   let lastMonth = -1
   weeks.forEach((week, colIdx) => {
-    const firstDay = week.find((c) => {
+    for (const c of week) {
+      if (c.outside) continue
       const m = new Date(c.date).getMonth()
       if (m !== lastMonth) {
         lastMonth = m
-        return true
+        monthLabels.push({ label: MONTHS[m], col: colIdx })
+        break
       }
-      return false
-    })
-    if (firstDay) {
-      monthLabels.push({ label: MONTHS[new Date(firstDay.date).getMonth()], col: colIdx })
     }
   })
 
@@ -426,7 +431,7 @@ function ContributionCalendar({ dailyMap, resetHour }: { dailyMap: Map<string, n
               <div key={wi} className="flex flex-col" style={{ gap }}>
                 {Array.from({ length: 7 }, (_, dow) => {
                   const cell = week.find((c) => c.dow === dow)
-                  if (!cell) return <div key={dow} style={{ width: cellSize, height: cellSize }} />
+                  if (!cell || cell.outside) return <div key={dow} style={{ width: cellSize, height: cellSize }} />
                   return (
                     <div
                       key={cell.date}
