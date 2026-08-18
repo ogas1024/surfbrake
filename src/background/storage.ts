@@ -88,6 +88,16 @@ export async function getAllBlockEvents(): Promise<BlockEvent[]> {
   return db.blockEvents.toArray()
 }
 
+export async function purgeOldData(cutoffDate: string): Promise<number> {
+  const oldRecords = await db.timeRecords.where('date').below(cutoffDate).count()
+  const oldEvents = await db.blockEvents.where('date').below(cutoffDate).count()
+  await db.transaction('rw', db.timeRecords, db.blockEvents, async () => {
+    await db.timeRecords.where('date').below(cutoffDate).delete()
+    await db.blockEvents.where('date').below(cutoffDate).delete()
+  })
+  return oldRecords + oldEvents
+}
+
 export async function replaceAllData(
   timeRecords: TimeRecord[],
   blockEvents: BlockEvent[],

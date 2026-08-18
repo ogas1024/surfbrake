@@ -14,11 +14,11 @@ const activePasses = new Map<string, PassInfo>()
 const softCooldowns = new Map<string, number>()
 const tempWhitelist = new Map<string, number>()
 
-export async function checkBudget(host: string, url?: string): Promise<{ status: BudgetStatus; stats: BudgetStats | null }> {
+export function checkBudget(host: string, url?: string): { status: BudgetStatus; stats: BudgetStats | null } {
   const rule = findMatchingRule(host, url)
   if (!rule) return { status: 'no_rule', stats: null }
 
-  const allStats = await getAllTodayStats()
+  const allStats = getAllTodayStats()
   const todaySeconds = sumMatchingTime(allStats, rule)
 
   let siteBudgetMinutes = rule.dailyBudgetMinutes
@@ -98,7 +98,11 @@ export function getPassRemaining(host: string): number {
 export function isSoftCooldown(host: string, cooldownMinutes: number): boolean {
   const lastShown = softCooldowns.get(host)
   if (!lastShown) return false
-  return Date.now() - lastShown < cooldownMinutes * 60_000
+  if (Date.now() - lastShown >= cooldownMinutes * 60_000) {
+    softCooldowns.delete(host)
+    return false
+  }
+  return true
 }
 
 export function setSoftCooldown(host: string) {
@@ -132,6 +136,19 @@ export function getTempWhitelistRemaining(host: string): number {
     return 0
   }
   return remaining
+}
+
+export function cleanupExpired(cooldownMinutes: number) {
+  const now = Date.now()
+  for (const [host, ts] of softCooldowns) {
+    if (now - ts >= cooldownMinutes * 60_000) softCooldowns.delete(host)
+  }
+  for (const [host, pass] of activePasses) {
+    if (now - pass.grantedAt >= pass.durationMs) activePasses.delete(host)
+  }
+  for (const [host, expiry] of tempWhitelist) {
+    if (now >= expiry) tempWhitelist.delete(host)
+  }
 }
 
 function sumMatchingTime(stats: { host: string; seconds: number }[], rule: { pattern: string; matchMode: string }): number {

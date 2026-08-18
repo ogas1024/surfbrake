@@ -206,6 +206,21 @@ export default function SettingsPanel({ settings, onSave, rules, groups, onSaveR
 
         <div className="border-t border-sand-200 pt-6">
           <h3 className="text-sm font-medium text-sand-700 mb-3">数据管理</h3>
+          <div className="mb-4">
+            <label className="block text-[13px] text-sand-500 mb-1.5">数据保留天数</label>
+            <div className="flex items-center gap-2">
+              <input
+                type="number"
+                min={0}
+                max={3650}
+                value={settings.dataRetentionDays}
+                onChange={(e) => update({ dataRetentionDays: Math.max(0, parseInt(e.target.value) || 0) })}
+                className="w-24 h-9 bg-white/60 border border-sand-200 rounded-xl px-3 text-sm text-sand-900 focus:outline-none focus:ring-2 focus:ring-terra-100 focus:border-terra-300 transition-colors"
+              />
+              <span className="text-sm text-sand-400">天</span>
+            </div>
+            <p className="text-[11px] text-sand-400 mt-1.5">超过此天数的浏览记录和拦截事件将在启动时自动清理，设为 0 则永久保留</p>
+          </div>
           <div className="flex items-center gap-3 flex-wrap">
             <button
               onClick={handleExportConfig}

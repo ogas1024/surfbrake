@@ -8,6 +8,8 @@ interface TimerState {
   windowFocused: boolean
   tabIdle: Map<number, boolean>
   pendingSeconds: Map<string, number>
+  savedCache: Map<string, number>
+  savedCacheDate: string | null
   settings: { dayResetHour: number; idleThresholdSeconds: number }
 }
 
@@ -18,6 +20,8 @@ const state: TimerState = {
   windowFocused: true,
   tabIdle: new Map(),
   pendingSeconds: new Map(),
+  savedCache: new Map(),
+  savedCacheDate: null,
   settings: { dayResetHour: 4, idleThresholdSeconds: 120 },
 }
 
@@ -44,6 +48,21 @@ function tick() {
   updateBadge()
 }
 
+async function refreshSavedCache() {
+  const date = getDate()
+  state.savedCache.clear()
+  state.savedCacheDate = date
+  const records = await getTodayRecords(date)
+  for (const r of records) {
+    state.savedCache.set(r.host, (state.savedCache.get(r.host) ?? 0) + r.seconds)
+  }
+}
+
+function getSavedSeconds(date: string, host: string): number {
+  if (state.savedCacheDate !== date) return 0
+  return state.savedCache.get(host) ?? 0
+}
+
 async function flush() {
   const entries = Array.from(state.pendingSeconds.entries())
   if (entries.length === 0) return
@@ -53,6 +72,7 @@ async function flush() {
     const [date, host] = [key.slice(0, 10), key.slice(11)]
     await incrementTime(date, host, seconds)
   }
+  await refreshSavedCache()
 }
 
 function getHostFromUrl(url: string | undefined): string | null {
@@ -87,43 +107,42 @@ async function updateActiveTab() {
   updateBadge()
 }
 
-async function updateBadge() {
+function updateBadge() {
   if (!state.activeHost) {
-    await browser.action.setBadgeText({ text: '' })
+    browser.action.setBadgeText({ text: '' })
     return
   }
 
   const date = getDate()
   const key = `${date}:${state.activeHost}`
   const pending = state.pendingSeconds.get(key) ?? 0
-  const records = await getTodayRecords(date)
-  const saved = records.find((r) => r.host === state.activeHost)?.seconds ?? 0
+  const saved = getSavedSeconds(date, state.activeHost)
   const total = saved + pending
 
   if (total < 60) {
-    await browser.action.setBadgeText({ text: '' })
+    browser.action.setBadgeText({ text: '' })
   } else {
-    await browser.action.setBadgeText({ text: formatBadgeTime(total) })
-    await browser.action.setBadgeBackgroundColor({ color: '#6366f1' })
+    browser.action.setBadgeText({ text: formatBadgeTime(total) })
+    browser.action.setBadgeBackgroundColor({ color: '#6366f1' })
   }
 }
 
-export async function getTodaySecondsForHost(host: string): Promise<number> {
+export function getTodaySecondsForHost(host: string): number {
   const date = getDate()
   const key = `${date}:${host}`
   const pending = state.pendingSeconds.get(key) ?? 0
-  const records = await getTodayRecords(date)
-  const saved = records.find((r) => r.host === host)?.seconds ?? 0
+  const saved = getSavedSeconds(date, host)
   return saved + pending
 }
 
-export async function getAllTodayStats(): Promise<{ host: string; seconds: number }[]> {
+export function getAllTodayStats(): { host: string; seconds: number }[] {
   const date = getDate()
-  const records = await getTodayRecords(date)
 
   const merged = new Map<string, number>()
-  for (const r of records) {
-    merged.set(r.host, (merged.get(r.host) ?? 0) + r.seconds)
+  if (state.savedCacheDate === date) {
+    for (const [host, seconds] of state.savedCache) {
+      merged.set(host, seconds)
+    }
   }
   for (const [key, seconds] of state.pendingSeconds) {
     if (key.startsWith(date)) {
@@ -202,6 +221,7 @@ export async function initTimer() {
     }
   })
 
+  await refreshSavedCache()
   await updateActiveTab()
 
   tickInterval = setInterval(tick, 1000)

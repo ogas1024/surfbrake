@@ -5,6 +5,7 @@ let shadowRoot: ShadowRoot | null = null
 let hostElement: HTMLDivElement | null = null
 let observer: MutationObserver | null = null
 let currentMode: 'soft' | 'hard' | null = null
+let activeTimers: ReturnType<typeof setInterval>[] = []
 
 function ensureHost(): ShadowRoot {
   if (hostElement && document.contains(hostElement) && shadowRoot) {
@@ -50,6 +51,16 @@ function lockPage() {
 function unlockPage() {
   document.documentElement.style.removeProperty('overflow')
   document.documentElement.style.removeProperty('pointer-events')
+}
+
+function clearAllTimers() {
+  for (const t of activeTimers) clearInterval(t)
+  activeTimers = []
+}
+
+function trackTimer(timer: ReturnType<typeof setInterval>) {
+  activeTimers.push(timer)
+  return timer
 }
 
 function clearOverlay() {
@@ -109,7 +120,7 @@ export function showSoftFriction(stats: BudgetStats) {
   const phases = ['吸气', '屏息', '呼气']
   const phaseText = root.querySelector('.phase-text') as HTMLSpanElement
 
-  const timer = setInterval(() => {
+  const timer = trackTimer(setInterval(() => {
     secondsLeft--
     if (secondsLeft <= 0) {
       clearInterval(timer)
@@ -122,19 +133,17 @@ export function showSoftFriction(stats: BudgetStats) {
       const phase = Math.floor(((breathingDuration - secondsLeft) % 12) / 4)
       phaseText.textContent = phases[phase]
     }
-  }, 1000)
+  }, 1000))
 
   continueBtn.addEventListener('click', () => {
     if (!buttonEnabled) return
-    clearInterval(timer)
-    browser.runtime.sendMessage({ type: 'SOFT_CONTINUE', host: stats.host })
     dismiss()
+    browser.runtime.sendMessage({ type: 'SOFT_CONTINUE', host: stats.host })
   })
 
   leaveBtn.addEventListener('click', () => {
-    clearInterval(timer)
-    browser.runtime.sendMessage({ type: 'SOFT_LEAVE', host: stats.host })
     dismiss()
+    browser.runtime.sendMessage({ type: 'SOFT_LEAVE', host: stats.host })
     browser.runtime.sendMessage({ type: 'LEAVE_PAGE' })
   })
 }
@@ -181,7 +190,7 @@ export function showHardGate(stats: BudgetStats, passCount: number, slogans: [st
       const phases = ['吸气', '屏息', '呼气']
       const phaseText = root.querySelector('.phase-text') as HTMLSpanElement
 
-      const timer = setInterval(() => {
+      const timer = trackTimer(setInterval(() => {
         secondsLeft--
         if (secondsLeft <= 0) {
           clearInterval(timer)
@@ -193,7 +202,7 @@ export function showHardGate(stats: BudgetStats, passCount: number, slogans: [st
           const phase = Math.floor(((breathingDuration - secondsLeft) % 12) / 4)
           phaseText.textContent = phases[phase]
         }
-      }, 1000)
+      }, 1000))
 
       confirmBtn.addEventListener('click', () => {
         clearInterval(timer)
@@ -202,7 +211,6 @@ export function showHardGate(stats: BudgetStats, passCount: number, slogans: [st
       })
 
       leaveBtn.addEventListener('click', () => {
-        clearInterval(timer)
         dismiss()
         browser.runtime.sendMessage({ type: 'LEAVE_PAGE' })
       })
@@ -283,7 +291,7 @@ function renderChallenge(overlay: HTMLDivElement, stats: BudgetStats, passCount:
             result.className = 'result wrong'
             let remaining = response.cooldownSeconds
             result.textContent = `答错了，${remaining} 秒后重新出题...`
-            const cdTimer = setInterval(() => {
+            const cdTimer = trackTimer(setInterval(() => {
               remaining--
               if (remaining <= 0) {
                 clearInterval(cdTimer)
@@ -293,7 +301,7 @@ function renderChallenge(overlay: HTMLDivElement, stats: BudgetStats, passCount:
               } else {
                 result.textContent = `答错了，${remaining} 秒后重新出题...`
               }
-            }, 1000)
+            }, 1000))
           }
         })
       })
@@ -303,6 +311,7 @@ function renderChallenge(overlay: HTMLDivElement, stats: BudgetStats, passCount:
 }
 
 export function dismiss() {
+  clearAllTimers()
   clearOverlay()
   unlockPage()
   currentMode = null

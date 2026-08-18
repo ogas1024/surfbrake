@@ -29,6 +29,7 @@ export interface Settings {
   softCooldownMinutes: number
   passMinutes: number
   leaveAction: 'close' | 'newtab'
+  dataRetentionDays: number
   slogans: [string, string, string]
 }
 
@@ -38,6 +39,7 @@ export const DEFAULT_SETTINGS: Settings = {
   softCooldownMinutes: 30,
   passMinutes: 5,
   leaveAction: 'newtab',
+  dataRetentionDays: 180,
   slogans: [
     '你的待办清单上还有事情等着你完成。',
     '这些时间你本可以用来学习、运动或陪伴家人。',

@@ -1,7 +1,7 @@
 import { initTimer, handleIdleState, getTodaySecondsForHost, getAllTodayStats, getActiveHost, getActiveUrl } from '../background/timer'
 import { reloadRules } from '../background/rules'
-import { checkBudget, grantPass, setSoftCooldown, isSoftCooldown, getPassCount, isTempWhitelisted, addTempWhitelist, removeTempWhitelist, getTempWhitelistRemaining } from '../background/budget'
-import { getSettings, addBlockEvent, getRecordsForDateRange, getBlockEventsForDateRange, getAllTimeRecords, getAllBlockEvents, replaceAllData } from '../background/storage'
+import { checkBudget, grantPass, setSoftCooldown, isSoftCooldown, getPassCount, isTempWhitelisted, addTempWhitelist, removeTempWhitelist, getTempWhitelistRemaining, cleanupExpired } from '../background/budget'
+import { getSettings, addBlockEvent, getRecordsForDateRange, getBlockEventsForDateRange, getAllTimeRecords, getAllBlockEvents, replaceAllData, purgeOldData } from '../background/storage'
 import type { ContentMessage } from '../shared/messages'
 import { getLogicalDate } from '../shared/date-utils'
 
@@ -11,13 +11,19 @@ export default defineBackground(async () => {
 
   const settings = await getSettings()
 
+  if (settings.dataRetentionDays > 0) {
+    const cutoff = new Date()
+    cutoff.setDate(cutoff.getDate() - settings.dataRetentionDays)
+    purgeOldData(cutoff.toISOString().slice(0, 10))
+  }
+
   setInterval(async () => {
     const host = getActiveHost()
     if (!host) return
 
     if (isTempWhitelisted(host)) return
 
-    const { status, stats } = await checkBudget(host, getActiveUrl() ?? undefined)
+    const { status, stats } = checkBudget(host, getActiveUrl() ?? undefined)
     if (!stats) return
 
     const [tab] = await browser.tabs.query({ active: true, currentWindow: true })
@@ -58,6 +64,8 @@ export default defineBackground(async () => {
     }
   }, 2000)
 
+  setInterval(() => cleanupExpired(settings.softCooldownMinutes), 5 * 60_000)
+
   browser.runtime.onMessage.addListener((message: any, sender) => {
     switch (message.type) {
       case 'IDLE_STATE':
@@ -67,14 +75,14 @@ export default defineBackground(async () => {
         return
 
       case 'QUERY_STATUS':
-        return getTodaySecondsForHost(message.host).then((seconds) => ({
+        return Promise.resolve({
           host: message.host,
-          todaySeconds: seconds,
+          todaySeconds: getTodaySecondsForHost(message.host),
           isTracking: true,
-        }))
+        })
 
       case 'GET_TODAY_STATS':
-        return getAllTodayStats()
+        return Promise.resolve(getAllTodayStats())
 
       case 'GET_ACTIVE_HOST':
         return Promise.resolve(getActiveHost())
@@ -105,7 +113,7 @@ export default defineBackground(async () => {
         return getRandomQuestion()
 
       case 'GET_BUDGET_STATUS':
-        return checkBudget(message.host, message.url)
+        return Promise.resolve(checkBudget(message.host, message.url))
 
       case 'GET_RECORDS_RANGE':
         return getRecordsForDateRange(message.startDate, message.endDate)
@@ -159,6 +167,7 @@ async function handleChallengeAnswer(host: string, answer: string, questionId: s
 }
 
 let questionCache: any[] | null = null
+let questionCacheTimer: ReturnType<typeof setTimeout> | null = null
 
 async function loadQuestions(): Promise<any[]> {
   if (questionCache) return questionCache
@@ -172,8 +181,17 @@ async function loadQuestions(): Promise<any[]> {
   }
 }
 
+function scheduleQuestionRelease() {
+  if (questionCacheTimer) clearTimeout(questionCacheTimer)
+  questionCacheTimer = setTimeout(() => {
+    questionCache = null
+    questionCacheTimer = null
+  }, 5 * 60_000)
+}
+
 async function getRandomQuestion() {
   const questions = await loadQuestions()
+  scheduleQuestionRelease()
   if (questions.length === 0) return null
   const idx = Math.floor(Math.random() * questions.length)
   return questions[idx]
