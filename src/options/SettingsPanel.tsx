@@ -106,6 +106,21 @@ export default function SettingsPanel({ settings, onSave, rules, groups, onSaveR
     reader.readAsText(file)
   }
 
+  const timezones = (() => {
+    try {
+      return (Intl as any).supportedValuesOf('timeZone') as string[]
+    } catch {
+      return [
+        'Asia/Shanghai', 'Asia/Tokyo', 'Asia/Seoul', 'Asia/Hong_Kong', 'Asia/Taipei',
+        'Asia/Singapore', 'America/New_York', 'America/Chicago', 'America/Denver',
+        'America/Los_Angeles', 'America/Vancouver', 'Europe/London', 'Europe/Paris',
+        'Europe/Berlin', 'Australia/Sydney', 'Pacific/Auckland',
+      ]
+    }
+  })()
+
+  const localTz = Intl.DateTimeFormat().resolvedOptions().timeZone
+
   return (
     <div>
       <h2 className="text-xl font-display font-medium mb-8">设置</h2>
@@ -126,6 +141,21 @@ export default function SettingsPanel({ settings, onSave, rules, groups, onSaveR
               <span className="text-sm text-sand-400">点</span>
             </div>
             <p className="text-[11px] text-sand-400 mt-1.5">每日预算在此时刻重置</p>
+          </div>
+
+          <div>
+            <label className="block text-[13px] text-sand-500 mb-1.5">时区</label>
+            <select
+              value={settings.timezone}
+              onChange={(e) => update({ timezone: e.target.value })}
+              className="w-full h-9 bg-white/60 border border-sand-200 rounded-xl px-3 text-sm text-sand-900 focus:outline-none focus:ring-2 focus:ring-terra-100 focus:border-terra-300 transition-colors"
+            >
+              <option value="">自动（{localTz}）</option>
+              {timezones.map((tz) => (
+                <option key={tz} value={tz}>{tz.replace(/_/g, ' ')}</option>
+              ))}
+            </select>
+            <p className="text-[11px] text-sand-400 mt-1.5">用于判定"今天"的时区</p>
           </div>
 
           <div>

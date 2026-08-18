@@ -12,7 +12,7 @@ interface Props {
 }
 
 export default function Records({ settings, rules, groups, onSaveRules, onNavigate }: Props) {
-  const [date, setDate] = useState(() => getLogicalDate(settings.dayResetHour))
+  const [date, setDate] = useState(() => getLogicalDate(settings.dayResetHour, settings.timezone))
   const [records, setRecords] = useState<{ host: string; seconds: number }[]>([])
   const [search, setSearch] = useState('')
   const [addingHost, setAddingHost] = useState<string | null>(null)
@@ -21,7 +21,7 @@ export default function Records({ settings, rules, groups, onSaveRules, onNaviga
   const [addBudgetMinutes, setAddBudgetMinutes] = useState(30)
   const [filterGroup, setFilterGroup] = useState<string>('all')
 
-  const isToday = date === getLogicalDate(settings.dayResetHour)
+  const isToday = date === getLogicalDate(settings.dayResetHour, settings.timezone)
 
   useEffect(() => {
     if (isToday) {

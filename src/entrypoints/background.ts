@@ -12,7 +12,8 @@ export default defineBackground(async () => {
   const settings = await getSettings()
 
   if (settings.dataRetentionDays > 0) {
-    const cutoff = new Date()
+    const today = getLogicalDate(settings.dayResetHour, settings.timezone)
+    const cutoff = new Date(today + 'T00:00:00')
     cutoff.setDate(cutoff.getDate() - settings.dataRetentionDays)
     purgeOldData(cutoff.toISOString().slice(0, 10))
   }
@@ -38,7 +39,7 @@ export default defineBackground(async () => {
         slogans: currentSettings.slogans,
       }).catch(() => {})
       addBlockEvent({
-        date: getLogicalDate(currentSettings.dayResetHour),
+        date: getLogicalDate(currentSettings.dayResetHour, currentSettings.timezone),
         host,
         timestamp: Date.now(),
         type: 'hard',
@@ -53,7 +54,7 @@ export default defineBackground(async () => {
           stats,
         }).catch(() => {})
         addBlockEvent({
-          date: getLogicalDate(currentSettings.dayResetHour),
+          date: getLogicalDate(currentSettings.dayResetHour, currentSettings.timezone),
           host,
           timestamp: Date.now(),
           type: 'soft',

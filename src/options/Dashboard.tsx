@@ -20,21 +20,21 @@ type DateRange = '7d' | '30d'
 interface Props {
   rules: SiteRule[]
   groups: Group[]
-  settings: { dayResetHour: number }
+  settings: { dayResetHour: number; timezone: string }
   onSaveRules?: (rules: SiteRule[]) => void
 }
 
-function getDateNDaysAgo(n: number, resetHour: number): string {
-  const base = getLogicalDate(resetHour)
+function getDateNDaysAgo(n: number, resetHour: number, timezone?: string): string {
+  const base = getLogicalDate(resetHour, timezone)
   const d = new Date(base)
   d.setDate(d.getDate() - n)
   return d.toISOString().slice(0, 10)
 }
 
-function getDateList(days: number, resetHour: number): string[] {
+function getDateList(days: number, resetHour: number, timezone?: string): string[] {
   const result: string[] = []
   for (let i = days - 1; i >= 0; i--) {
-    result.push(getDateNDaysAgo(i, resetHour))
+    result.push(getDateNDaysAgo(i, resetHour, timezone))
   }
   return result
 }
@@ -61,7 +61,7 @@ export default function Dashboard({ rules, groups, settings, onSaveRules }: Prop
   const [calendarRecords, setCalendarRecords] = useState<TimeRecord[]>([])
   const [blockEvents, setBlockEvents] = useState<BlockEvent[]>([])
 
-  const today = getLogicalDate(settings.dayResetHour)
+  const today = getLogicalDate(settings.dayResetHour, settings.timezone)
   const days = range === '7d' ? 7 : 30
 
   useEffect(() => {
@@ -71,7 +71,7 @@ export default function Dashboard({ rules, groups, settings, onSaveRules }: Prop
   }, [])
 
   useEffect(() => {
-    const startDate = getDateNDaysAgo(days * 2 - 1, settings.dayResetHour)
+    const startDate = getDateNDaysAgo(days * 2 - 1, settings.dayResetHour, settings.timezone)
     Promise.all([
       browser.runtime.sendMessage({ type: 'GET_RECORDS_RANGE', startDate, endDate: today }),
       browser.runtime.sendMessage({ type: 'GET_BLOCK_EVENTS_RANGE', startDate, endDate: today }),
@@ -79,14 +79,14 @@ export default function Dashboard({ rules, groups, settings, onSaveRules }: Prop
       setHistoryRecords(records ?? [])
       setBlockEvents(events ?? [])
     })
-  }, [range, today, days, settings.dayResetHour])
+  }, [range, today, days, settings.dayResetHour, settings.timezone])
 
   useEffect(() => {
     const startDate = `${today.slice(0, 4)}-01-01`
     browser.runtime.sendMessage({ type: 'GET_RECORDS_RANGE', startDate, endDate: today }).then((r: any) => {
       setCalendarRecords(r ?? [])
     })
-  }, [today, settings.dayResetHour])
+  }, [today, settings.dayResetHour, settings.timezone])
 
   const todayTotal = todayStats.reduce((s, r) => s + r.seconds, 0)
   const topToday = todayStats.slice(0, 8)
@@ -104,21 +104,21 @@ export default function Dashboard({ rules, groups, settings, onSaveRules }: Prop
     return { group, used, budget, pct: Math.min(100, (used / budget) * 100) }
   })
 
-  const dateList = getDateList(days, settings.dayResetHour)
+  const dateList = getDateList(days, settings.dayResetHour, settings.timezone)
   const dailyTotals = dateList.map((date) => {
     if (date === today) return todayTotal
     return historyRecords.filter((r) => r.date === date).reduce((s, r) => s + r.seconds, 0)
   })
 
-  const prevPeriodStart = getDateNDaysAgo(days * 2 - 1, settings.dayResetHour)
-  const prevPeriodEnd = getDateNDaysAgo(days, settings.dayResetHour)
+  const prevPeriodStart = getDateNDaysAgo(days * 2 - 1, settings.dayResetHour, settings.timezone)
+  const prevPeriodEnd = getDateNDaysAgo(days, settings.dayResetHour, settings.timezone)
   const currentTotal = dailyTotals.reduce((s, v) => s + v, 0)
   const prevTotal = historyRecords
     .filter((r) => r.date >= prevPeriodStart && r.date <= prevPeriodEnd)
     .reduce((s, r) => s + r.seconds, 0)
   const changePercent = prevTotal > 0 ? Math.round(((currentTotal - prevTotal) / prevTotal) * 100) : null
 
-  const currentPeriodStart = getDateNDaysAgo(days - 1, settings.dayResetHour)
+  const currentPeriodStart = getDateNDaysAgo(days - 1, settings.dayResetHour, settings.timezone)
   const currentEvents = blockEvents.filter((e) => e.date >= currentPeriodStart)
   const softCount = currentEvents.filter((e) => e.type === 'soft').length
   const hardCount = currentEvents.filter((e) => e.type === 'hard').length
@@ -324,7 +324,7 @@ export default function Dashboard({ rules, groups, settings, onSaveRules }: Prop
 
       <section className="bg-white rounded-2xl border border-sand-200/60 shadow-sm p-5">
         <h3 className="text-sm font-medium text-sand-700 mb-4">活跃日历</h3>
-        <ContributionCalendar dailyMap={calendarDailyMap} resetHour={settings.dayResetHour} />
+        <ContributionCalendar dailyMap={calendarDailyMap} resetHour={settings.dayResetHour} timezone={settings.timezone} />
       </section>
     </div>
   )
@@ -340,8 +340,8 @@ function SummaryCard({ label, value, sub, valueColor }: { label: string; value: 
   )
 }
 
-function ContributionCalendar({ dailyMap, resetHour }: { dailyMap: Map<string, number>; resetHour: number }) {
-  const today = getLogicalDate(resetHour)
+function ContributionCalendar({ dailyMap, resetHour, timezone }: { dailyMap: Map<string, number>; resetHour: number; timezone?: string }) {
+  const today = getLogicalDate(resetHour, timezone)
   const todayDate = new Date(today)
   const year = todayDate.getFullYear()
 

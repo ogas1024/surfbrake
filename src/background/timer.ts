@@ -10,7 +10,7 @@ interface TimerState {
   pendingSeconds: Map<string, number>
   savedCache: Map<string, number>
   savedCacheDate: string | null
-  settings: { dayResetHour: number; idleThresholdSeconds: number }
+  settings: { dayResetHour: number; timezone: string; idleThresholdSeconds: number }
 }
 
 const state: TimerState = {
@@ -22,14 +22,14 @@ const state: TimerState = {
   pendingSeconds: new Map(),
   savedCache: new Map(),
   savedCacheDate: null,
-  settings: { dayResetHour: 4, idleThresholdSeconds: 120 },
+  settings: { dayResetHour: 4, timezone: '', idleThresholdSeconds: 120 },
 }
 
 let flushInterval: ReturnType<typeof setInterval> | null = null
 let tickInterval: ReturnType<typeof setInterval> | null = null
 
 function getDate(): string {
-  return getLogicalDate(state.settings.dayResetHour)
+  return getLogicalDate(state.settings.dayResetHour, state.settings.timezone)
 }
 
 function isTracking(): boolean {
@@ -178,6 +178,7 @@ export async function initTimer() {
   const settings = await getSettings()
   state.settings = {
     dayResetHour: settings.dayResetHour,
+    timezone: settings.timezone,
     idleThresholdSeconds: settings.idleThresholdSeconds,
   }
 
@@ -223,6 +224,7 @@ export async function initTimer() {
     if (changes.settings?.newValue) {
       const s = changes.settings.newValue
       if (s.dayResetHour != null) state.settings.dayResetHour = s.dayResetHour
+      if (s.timezone != null) state.settings.timezone = s.timezone
       if (s.idleThresholdSeconds != null) state.settings.idleThresholdSeconds = s.idleThresholdSeconds
     }
   })

@@ -20,8 +20,8 @@ interface Props {
 
 type DateRange = '7d' | '30d'
 
-function getDateNDaysAgo(n: number, resetHour: number): string {
-  const base = getLogicalDate(resetHour)
+function getDateNDaysAgo(n: number, resetHour: number, timezone?: string): string {
+  const base = getLogicalDate(resetHour, timezone)
   const d = new Date(base)
   d.setDate(d.getDate() - n)
   return d.toISOString().slice(0, 10)
@@ -48,10 +48,10 @@ export default function Habits({ settings }: Props) {
   const [todayStats, setTodayStats] = useState<{ host: string; seconds: number }[]>([])
 
   const days = range === '7d' ? 7 : 30
-  const today = getLogicalDate(settings.dayResetHour)
+  const today = getLogicalDate(settings.dayResetHour, settings.timezone)
 
   useEffect(() => {
-    const startDate = getDateNDaysAgo(days - 1, settings.dayResetHour)
+    const startDate = getDateNDaysAgo(days - 1, settings.dayResetHour, settings.timezone)
     Promise.all([
       browser.runtime.sendMessage({ type: 'GET_RECORDS_RANGE', startDate, endDate: today }),
       browser.runtime.sendMessage({ type: 'GET_TODAY_STATS' }),
@@ -59,7 +59,7 @@ export default function Habits({ settings }: Props) {
       setRecords(r ?? [])
       setTodayStats(stats ?? [])
     })
-  }, [range, days, settings.dayResetHour, today])
+  }, [range, days, settings.dayResetHour, settings.timezone, today])
 
   const allRecords = [...records]
   const todayRecordHosts = new Set(records.filter((r) => r.date === today).map((r) => r.host))

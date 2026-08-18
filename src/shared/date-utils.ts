@@ -1,10 +1,24 @@
-export function getLogicalDate(resetHour: number): string {
+export function getLogicalDate(resetHour: number, timezone?: string): string {
   const now = new Date()
-  const adjusted = new Date(now.getTime())
-  if (now.getHours() < resetHour) {
-    adjusted.setDate(adjusted.getDate() - 1)
+  const tz = timezone || undefined
+  const formatter = new Intl.DateTimeFormat('en-CA', {
+    timeZone: tz,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  })
+  const hourFormatter = new Intl.DateTimeFormat('en-GB', {
+    timeZone: tz,
+    hour: '2-digit',
+    hour12: false,
+  })
+  const currentHour = parseInt(hourFormatter.format(now), 10)
+  const dateStr = formatter.format(now)
+  if (currentHour < resetHour) {
+    const adjusted = new Date(now.getTime() - 86400_000)
+    return formatter.format(adjusted)
   }
-  return adjusted.toISOString().slice(0, 10)
+  return dateStr
 }
 
 export function formatDuration(totalSeconds: number): string {

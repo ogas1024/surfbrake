@@ -25,6 +25,7 @@ export interface Group {
 
 export interface Settings {
   dayResetHour: number
+  timezone: string
   idleThresholdSeconds: number
   softCooldownMinutes: number
   passMinutes: number
@@ -35,6 +36,7 @@ export interface Settings {
 
 export const DEFAULT_SETTINGS: Settings = {
   dayResetHour: 4,
+  timezone: '',
   idleThresholdSeconds: 120,
   softCooldownMinutes: 30,
   passMinutes: 5,
