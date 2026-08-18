@@ -56,9 +56,11 @@ export default function App() {
   return (
     <div className="min-h-screen bg-sand-100 text-sand-900 flex">
       <nav className="w-56 shrink-0 bg-sand-50 border-r border-sand-200 p-5 flex flex-col gap-7 fixed h-screen overflow-y-auto">
-        <div className="px-3 pt-1 pb-3">
-          <h1 className="text-[17px] font-display font-medium tracking-tight text-sand-900">SurfBrake</h1>
-          <span className="text-[10px] text-sand-400 tracking-wide">v0.2</span>
+        <div className="px-3 pt-2 pb-5">
+          <h1 className="text-[22px] font-display font-medium tracking-[-0.02em]">
+            <span className="text-sand-900">Surf</span><span className="text-terra-400">Brake</span>
+          </h1>
+          <div className="text-[10px] text-sand-400 mt-0.5">v0.2</div>
         </div>
 
         {NAV.map((section) => (

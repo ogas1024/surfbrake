@@ -83,7 +83,7 @@ export default function App() {
   return (
     <div className="w-[340px] bg-sand-50 text-sand-900 p-5">
       <div className="flex items-center justify-between mb-4">
-        <h1 className="text-[15px] font-display font-medium tracking-tight">SurfBrake</h1>
+        <h1 className="text-[15px] font-display font-medium tracking-[-0.02em]"><span className="text-sand-900">Surf</span><span className="text-terra-400">Brake</span></h1>
         <div className="flex items-center gap-3">
           <span className="text-xs text-sand-500 font-mono tabular-nums">{formatDuration(totalSeconds)}</span>
           <button
