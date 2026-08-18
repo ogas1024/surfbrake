@@ -4,3 +4,5 @@ dist/
 *.tsbuildinfo
 .wxt/
 questions/
+web-ext-artifacts/
+MozillaAdd-ons-API-JWT-issuer+secret.md
