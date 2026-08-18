@@ -1,5 +1,7 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import type { Group, SiteRule } from '../shared/types'
+import { hostMatchesRule } from '../shared/match-utils'
+import { formatDuration } from '../shared/date-utils'
 
 const COLORS = ['#C49A85', '#A594C0', '#C29BA0', '#BBA97E', '#82AD95', '#92A4BF', '#C0A080', '#8AABAF']
 const MODE_LABELS: Record<string, string> = { domain: '域名', host: '精确', prefix: '前缀', regex: '正则' }
@@ -18,6 +20,13 @@ export default function GroupManager({ groups, rules, onSave, onSaveRules }: Pro
   const [color, setColor] = useState(COLORS[0])
   const [expandedId, setExpandedId] = useState<string | null>(null)
   const [quickAddPattern, setQuickAddPattern] = useState('')
+  const [todayStats, setTodayStats] = useState<{ host: string; seconds: number }[]>([])
+
+  useEffect(() => {
+    browser.runtime.sendMessage({ type: 'GET_TODAY_STATS' }).then((stats: any) => {
+      setTodayStats(stats ?? [])
+    })
+  }, [])
 
   function startAdd() {
     setEditingId('__new__')
@@ -45,6 +54,15 @@ export default function GroupManager({ groups, rules, onSave, onSaveRules }: Pro
 
   function rulesForGroup(groupId: string): SiteRule[] {
     return rules.filter((r) => r.groupId === groupId)
+  }
+
+  function getGroupUsage(groupId: string): number {
+    const groupRules = rules.filter((r) => r.groupId === groupId)
+    let used = 0
+    for (const stat of todayStats) {
+      if (groupRules.some((r) => hostMatchesRule(stat.host, r))) used += stat.seconds
+    }
+    return used
   }
 
   function toggleExpand(groupId: string) {
@@ -144,6 +162,9 @@ export default function GroupManager({ groups, rules, onSave, onSaveRules }: Pro
           {groups.map((g) => {
             const groupRules = rulesForGroup(g.id)
             const isExpanded = expandedId === g.id
+            const used = getGroupUsage(g.id)
+            const budget = g.dailyBudgetMinutes * 60
+            const pct = budget > 0 ? Math.min(100, (used / budget) * 100) : 0
             return (
               <div key={g.id} className="bg-white rounded-2xl border border-sand-200/60 shadow-sm hover:shadow transition-shadow duration-200 overflow-hidden">
                 <div
@@ -152,11 +173,24 @@ export default function GroupManager({ groups, rules, onSave, onSaveRules }: Pro
                 >
                   <div className="w-3 h-3 rounded-full shrink-0" style={{ backgroundColor: g.color }} />
                   <div className="flex-1 min-w-0">
-                    <span className="text-[13px] text-sand-800">{g.name}</span>
-                    <span className="text-xs text-sand-400 ml-2">{g.dailyBudgetMinutes} 分钟/天</span>
-                    {groupRules.length > 0 && (
-                      <span className="text-xs text-sand-400 ml-2">{groupRules.length} 条规则</span>
-                    )}
+                    <div>
+                      <span className="text-[13px] text-sand-800">{g.name}</span>
+                      <span className="text-xs text-sand-400 ml-2">{g.dailyBudgetMinutes} 分钟/天</span>
+                      {groupRules.length > 0 && (
+                        <span className="text-xs text-sand-400 ml-2">{groupRules.length} 条规则</span>
+                      )}
+                    </div>
+                    <div className="flex items-center gap-2 mt-1.5">
+                      <div className="h-1.5 bg-sand-100 rounded-full overflow-hidden w-32">
+                        <div
+                          className={`h-full rounded-full transition-all ${pct >= 100 ? 'bg-red-500' : pct >= 80 ? 'bg-amber-500' : ''}`}
+                          style={{ width: `${pct}%`, backgroundColor: pct < 80 ? g.color : undefined }}
+                        />
+                      </div>
+                      <span className="text-[11px] text-sand-400 font-mono tabular-nums">
+                        {formatDuration(used)} / {formatDuration(budget)}
+                      </span>
+                    </div>
                   </div>
                   <svg className={`w-3.5 h-3.5 text-sand-400 transition-transform duration-200 shrink-0 ${isExpanded ? 'rotate-180' : ''}`} viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
                     <path d="M3 4.5l3 3 3-3" />
@@ -175,25 +209,31 @@ export default function GroupManager({ groups, rules, onSave, onSaveRules }: Pro
                   <div className="border-t border-sand-100 px-5 py-3">
                     {groupRules.length > 0 ? (
                       <div className="space-y-0.5">
-                        {groupRules.map((r) => (
-                          <div key={r.id} className="flex items-center gap-2 py-1.5 group/rule">
-                            <span className="text-xs text-sand-700 font-mono truncate flex-1">{r.pattern}</span>
-                            <span className="text-[10px] text-sand-400 bg-sand-100 px-1.5 py-0.5 rounded-lg shrink-0">
-                              {MODE_LABELS[r.matchMode] ?? r.matchMode}
-                            </span>
-                            {r.dailyBudgetMinutes != null && (
-                              <span className="text-[10px] text-amber-600 shrink-0">{r.dailyBudgetMinutes} 分钟</span>
-                            )}
-                            <div className="flex gap-1 opacity-0 group-hover/rule:opacity-100 transition-opacity shrink-0">
-                              <button onClick={() => ungroupRule(r.id)} className="text-[11px] text-sand-400 hover:text-sand-700 transition-colors">
-                                移出
-                              </button>
-                              <button onClick={() => deleteRule(r.id)} className="text-[11px] text-red-400 hover:text-red-500 transition-colors">
-                                删除
-                              </button>
+                        {groupRules.map((r) => {
+                          const ruleUsed = todayStats.filter((s) => hostMatchesRule(s.host, r)).reduce((sum, s) => sum + s.seconds, 0)
+                          return (
+                            <div key={r.id} className="flex items-center gap-2 py-1.5 group/rule">
+                              <span className="text-xs text-sand-700 font-mono truncate flex-1">{r.pattern}</span>
+                              <span className="text-[11px] text-sand-400 font-mono tabular-nums shrink-0">
+                                {formatDuration(ruleUsed)}
+                              </span>
+                              <span className="text-[10px] text-sand-400 bg-sand-100 px-1.5 py-0.5 rounded-lg shrink-0">
+                                {MODE_LABELS[r.matchMode] ?? r.matchMode}
+                              </span>
+                              {r.dailyBudgetMinutes != null && (
+                                <span className="text-[10px] text-amber-600 shrink-0">{r.dailyBudgetMinutes} 分钟</span>
+                              )}
+                              <div className="flex gap-1 opacity-0 group-hover/rule:opacity-100 transition-opacity shrink-0">
+                                <button onClick={() => ungroupRule(r.id)} className="text-[11px] text-sand-400 hover:text-sand-700 transition-colors">
+                                  移出
+                                </button>
+                                <button onClick={() => deleteRule(r.id)} className="text-[11px] text-red-400 hover:text-red-500 transition-colors">
+                                  删除
+                                </button>
+                              </div>
                             </div>
-                          </div>
-                        ))}
+                          )
+                        })}
                       </div>
                     ) : (
                       <p className="text-xs text-sand-400 py-1">暂无规则</p>

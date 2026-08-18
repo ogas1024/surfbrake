@@ -1,5 +1,7 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import type { SiteRule, Group, MatchMode } from '../shared/types'
+import { hostMatchesRule } from '../shared/match-utils'
+import { formatDuration } from '../shared/date-utils'
 
 interface Props {
   rules: SiteRule[]
@@ -29,6 +31,13 @@ export default function RuleEditor({ rules, groups, onSave, onSaveGroups }: Prop
   const [newGroupName, setNewGroupName] = useState('')
   const [newGroupBudget, setNewGroupBudget] = useState(30)
   const [newGroupColor, setNewGroupColor] = useState(GROUP_COLORS[0])
+  const [todayStats, setTodayStats] = useState<{ host: string; seconds: number }[]>([])
+
+  useEffect(() => {
+    browser.runtime.sendMessage({ type: 'GET_TODAY_STATS' }).then((stats: any) => {
+      setTodayStats(stats ?? [])
+    })
+  }, [])
 
   function startAdd() {
     setEditingId('__new__')
@@ -131,6 +140,10 @@ export default function RuleEditor({ rules, groups, onSave, onSaveGroups }: Prop
 
   function getGroupForRule(r: SiteRule): Group | undefined {
     return groups.find((g) => g.id === r.groupId)
+  }
+
+  function getRuleUsage(r: SiteRule): number {
+    return todayStats.filter((s) => hostMatchesRule(s.host, r)).reduce((sum, s) => sum + s.seconds, 0)
   }
 
   const modeInfo = MATCH_MODES.find((m) => m.value === matchMode)!
@@ -309,6 +322,10 @@ export default function RuleEditor({ rules, groups, onSave, onSaveGroups }: Prop
         <div className="space-y-2">
           {rules.map((r) => {
             const group = getGroupForRule(r)
+            const usage = getRuleUsage(r)
+            const budgetPct = r.dailyBudgetMinutes != null
+              ? Math.min(100, (usage / (r.dailyBudgetMinutes * 60)) * 100)
+              : 0
             return (
               <div key={r.id} className="flex items-center gap-3 bg-white rounded-2xl border border-sand-200/60 shadow-sm hover:shadow px-5 py-3.5 group transition-shadow duration-200">
                 {group && <div className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: group.color }} />}
@@ -319,12 +336,25 @@ export default function RuleEditor({ rules, groups, onSave, onSaveGroups }: Prop
                       {modeLabels[r.matchMode]}
                     </span>
                   </div>
-                  <div className="flex gap-2 mt-0.5">
+                  <div className="flex items-center gap-2 mt-1">
+                    <span className="text-[11px] text-sand-500 font-mono tabular-nums">
+                      今日 {formatDuration(usage)}
+                    </span>
                     {r.dailyBudgetMinutes != null && (
-                      <span className="text-xs text-amber-600">{r.dailyBudgetMinutes} 分钟</span>
+                      <>
+                        <div className="h-1.5 bg-sand-100 rounded-full overflow-hidden w-16">
+                          <div
+                            className={`h-full rounded-full transition-all ${budgetPct >= 100 ? 'bg-red-500' : budgetPct >= 80 ? 'bg-amber-500' : 'bg-terra-400'}`}
+                            style={{ width: `${budgetPct}%` }}
+                          />
+                        </div>
+                        <span className="text-[11px] text-sand-400 font-mono tabular-nums">
+                          / {r.dailyBudgetMinutes}m
+                        </span>
+                      </>
                     )}
                     {group && (
-                      <span className="text-xs text-sand-400">{group.name}</span>
+                      <span className="text-[11px] text-sand-400">{group.name}</span>
                     )}
                   </div>
                 </div>
