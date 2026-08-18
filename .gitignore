@@ -6,3 +6,4 @@ dist/
 questions/
 web-ext-artifacts/
 MozillaAdd-ons-API-JWT-issuer+secret.md
+.amo-keys

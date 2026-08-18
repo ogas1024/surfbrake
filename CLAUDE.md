@@ -32,16 +32,16 @@ Unlisted 签名（不上架 AMO，仅供个人安装）：
 2. 构建 + 签名：
 ```bash
 pnpm build --browser firefox
-npx web-ext sign \
+source .amo-keys && npx web-ext sign \
   --source-dir .output/firefox-mv2/ \
   --channel unlisted \
-  --api-key "$(grep 'JWT issuer' MozillaAdd-ons-API-JWT-issuer+secret.md | sed 's/.*`\(.*\)`.*/\1/')" \
-  --api-secret "$(grep 'JWT secret' MozillaAdd-ons-API-JWT-issuer+secret.md | sed 's/.*`\(.*\)`.*/\1/')"
+  --api-key "$AMO_API_KEY" \
+  --api-secret "$AMO_API_SECRET"
 ```
 3. 签名产物在 `web-ext-artifacts/*.xpi`
 4. Firefox → `about:addons` → 齿轮 → Install Add-on From File → 选 xpi
 
-API 密钥存在项目根目录 `MozillaAdd-ons-API-JWT-issuer+secret.md`（已 gitignore）。
+API 密钥存在 `.amo-keys`（已 gitignore）。
 
 ## 架构要点
 
