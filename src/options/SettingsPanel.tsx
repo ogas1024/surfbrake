@@ -106,20 +106,42 @@ export default function SettingsPanel({ settings, onSave, rules, groups, onSaveR
     reader.readAsText(file)
   }
 
-  const timezones = (() => {
-    try {
-      return (Intl as any).supportedValuesOf('timeZone') as string[]
-    } catch {
-      return [
-        'Asia/Shanghai', 'Asia/Tokyo', 'Asia/Seoul', 'Asia/Hong_Kong', 'Asia/Taipei',
-        'Asia/Singapore', 'America/New_York', 'America/Chicago', 'America/Denver',
-        'America/Los_Angeles', 'America/Vancouver', 'Europe/London', 'Europe/Paris',
-        'Europe/Berlin', 'Australia/Sydney', 'Pacific/Auckland',
-      ]
-    }
+  const tzList = (() => {
+    const ids: string[] = (() => {
+      try {
+        return (Intl as any).supportedValuesOf('timeZone') as string[]
+      } catch {
+        return [
+          'Pacific/Midway', 'Pacific/Honolulu', 'America/Anchorage', 'America/Los_Angeles',
+          'America/Denver', 'America/Chicago', 'America/New_York', 'America/Sao_Paulo',
+          'Atlantic/South_Georgia', 'Atlantic/Azores', 'Europe/London', 'Europe/Paris',
+          'Europe/Berlin', 'Europe/Moscow', 'Asia/Dubai', 'Asia/Karachi', 'Asia/Kolkata',
+          'Asia/Dhaka', 'Asia/Bangkok', 'Asia/Shanghai', 'Asia/Hong_Kong', 'Asia/Taipei',
+          'Asia/Tokyo', 'Asia/Seoul', 'Australia/Sydney', 'Pacific/Auckland',
+        ]
+      }
+    })()
+    const now = new Date()
+    return ids.map((id) => {
+      const offset = new Intl.DateTimeFormat('en-US', { timeZone: id, timeZoneName: 'shortOffset' })
+        .formatToParts(now).find((p) => p.type === 'timeZoneName')?.value ?? ''
+      const gmt = offset.replace('GMT', 'GMT') || 'GMT+0'
+      const city = id.split('/').pop()!.replace(/_/g, ' ')
+      return { id, label: `(${gmt}) ${city}`, offset }
+    }).sort((a, b) => {
+      const parseOffset = (o: string) => {
+        const m = o.match(/GMT([+-]?)(\d+)?(?::(\d+))?/)
+        if (!m) return 0
+        const sign = m[1] === '-' ? -1 : 1
+        return sign * ((parseInt(m[2] || '0') * 60) + parseInt(m[3] || '0'))
+      }
+      return parseOffset(a.offset) - parseOffset(b.offset)
+    })
   })()
 
   const localTz = Intl.DateTimeFormat().resolvedOptions().timeZone
+  const localOffset = new Intl.DateTimeFormat('en-US', { timeZone: localTz, timeZoneName: 'shortOffset' })
+    .formatToParts(new Date()).find((p) => p.type === 'timeZoneName')?.value ?? 'GMT'
 
   return (
     <div>
@@ -150,9 +172,9 @@ export default function SettingsPanel({ settings, onSave, rules, groups, onSaveR
               onChange={(e) => update({ timezone: e.target.value })}
               className="w-full h-9 bg-white/60 border border-sand-200 rounded-xl px-3 text-sm text-sand-900 focus:outline-none focus:ring-2 focus:ring-terra-100 focus:border-terra-300 transition-colors"
             >
-              <option value="">自动（{localTz}）</option>
-              {timezones.map((tz) => (
-                <option key={tz} value={tz}>{tz.replace(/_/g, ' ')}</option>
+              <option value="">自动 — ({localOffset}) {localTz.split('/').pop()!.replace(/_/g, ' ')}</option>
+              {tzList.map((tz) => (
+                <option key={tz.id} value={tz.id}>{tz.label}</option>
               ))}
             </select>
             <p className="text-[11px] text-sand-400 mt-1.5">用于判定"今天"的时区</p>
