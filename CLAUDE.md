@@ -24,6 +24,25 @@ pnpm build --browser firefox  # 生产构建 → .output/firefox-mv2/
 pnpm run build:questions  # CSYanKu markdown → assets/questions.json
 ```
 
+## 签名发布
+
+Unlisted 签名（不上架 AMO，仅供个人安装）：
+
+1. 先升 `package.json` 的 `version`（AMO 拒绝重复版本号）
+2. 构建 + 签名：
+```bash
+pnpm build --browser firefox
+npx web-ext sign \
+  --source-dir .output/firefox-mv2/ \
+  --channel unlisted \
+  --api-key "$(grep 'JWT issuer' MozillaAdd-ons-API-JWT-issuer+secret.md | sed 's/.*`\(.*\)`.*/\1/')" \
+  --api-secret "$(grep 'JWT secret' MozillaAdd-ons-API-JWT-issuer+secret.md | sed 's/.*`\(.*\)`.*/\1/')"
+```
+3. 签名产物在 `web-ext-artifacts/*.xpi`
+4. Firefox → `about:addons` → 齿轮 → Install Add-on From File → 选 xpi
+
+API 密钥存在项目根目录 `MozillaAdd-ons-API-JWT-issuer+secret.md`（已 gitignore）。
+
 ## 架构要点
 
 - **Background 是唯一权威**: 所有计时、预算判定、拦截决策在 background page 完成。Content script 只做展示和汇报，不做决策
