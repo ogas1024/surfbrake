@@ -14,12 +14,18 @@ function ensureHost(): ShadowRoot {
 
   hostElement = document.createElement('div')
   hostElement.id = 'surfbrake-root'
-  hostElement.style.cssText = 'position:fixed;inset:0;z-index:2147483647;pointer-events:auto;'
+  hostElement.style.cssText = 'position:fixed;inset:0;width:100vw;height:100vh;z-index:2147483647;pointer-events:auto;'
   shadowRoot = hostElement.attachShadow({ mode: 'closed' })
 
-  const style = document.createElement('style')
-  style.textContent = overlayCSS
-  shadowRoot.appendChild(style)
+  try {
+    const sheet = new CSSStyleSheet()
+    sheet.replaceSync(overlayCSS)
+    shadowRoot.adoptedStyleSheets = [sheet]
+  } catch {
+    const style = document.createElement('style')
+    style.textContent = overlayCSS
+    shadowRoot.appendChild(style)
+  }
 
   document.documentElement.appendChild(hostElement)
   setupGuard()
