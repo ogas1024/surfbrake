@@ -4,6 +4,7 @@ import { checkBudget, grantPass, setSoftCooldown, isSoftCooldown, getPassCount, 
 import { getSettings, addBlockEvent, getRecordsForDateRange, getBlockEventsForDateRange, getAllTimeRecords, getAllBlockEvents, replaceAllData, purgeOldData } from '../background/storage'
 import type { ContentMessage } from '../shared/messages'
 import { getLogicalDate } from '../shared/date-utils'
+import { renderLatex } from '../background/latex'
 
 export default defineBackground(async () => {
   await reloadRules()
@@ -194,6 +195,6 @@ async function getRandomQuestion() {
   const questions = await loadQuestions()
   scheduleQuestionRelease()
   if (questions.length === 0) return null
-  const idx = Math.floor(Math.random() * questions.length)
-  return questions[idx]
+  const q = questions[Math.floor(Math.random() * questions.length)]
+  return { ...q, stemHtml: renderLatex(q.stem), optionsHtml: q.options.map(renderLatex) }
 }

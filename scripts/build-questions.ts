@@ -59,16 +59,25 @@ function parseQuestion(filePath: string): Question | null {
   if (!stemMatch) return null
   const stemBlock = stemMatch[1].trim()
 
-  const optionRegex = /^([A-D])[.．]\s*(.+)/gm
+  const optionMarker = /(^|\s)([A-D])[.．]\s*/g
+  let stemText = stemBlock
   const options: string[] = []
-  let match: RegExpExecArray | null
-  while ((match = optionRegex.exec(stemBlock)) !== null) {
-    options.push(match[2].trim())
+  let current = -1
+  for (const m of stemBlock.matchAll(optionMarker)) {
+    const atLineStart = m.index === 0 || stemBlock[m.index] === '\n' || stemBlock[m.index - 1] === '\n'
+    if ('ABCD'.indexOf(m[2]) !== options.length) continue
+    if (options.length === 0 ? !atLineStart : !m[1]) continue
+    const start = m.index + m[1].length
+    if (options.length === 0) stemText = stemBlock.slice(0, start)
+    else options[options.length - 1] = stemBlock.slice(current, start)
+    options.push('')
+    current = m.index + m[0].length
   }
+  if (options.length > 0) options[options.length - 1] = stemBlock.slice(current)
 
   if (options.length < 2) return null
 
-  const stemText = stemBlock.replace(/^[A-D][.．]\s*.+$/gm, '').trim()
+  stemText = stemText.trim()
   if (!stemText || stemText.length < 5) return null
 
   const answerStr = String(meta.answer).trim().toUpperCase()
@@ -79,19 +88,16 @@ function parseQuestion(filePath: string): Question | null {
 
   return {
     id,
-    stem: cleanStem(stemText),
-    options,
+    stem: cleanText(stemText).replace(/^\d+\.\s*/, ''),
+    options: options.map((o) => cleanText(o)),
     answer: answerIndex,
     tags: tags.filter((t: string) => !t.includes('题目')),
   }
 }
 
-function cleanStem(text: string): string {
+function cleanText(text: string): string {
   return text
     .replace(/!\[\[.*?\]\]/g, '')
-    .replace(/\$\$[\s\S]*?\$\$/g, '[公式]')
-    .replace(/\$([^$]+)\$/g, '$1')
-    .replace(/^\d+\.\s*/, '')
     .replace(/\n{2,}/g, '\n')
     .trim()
 }

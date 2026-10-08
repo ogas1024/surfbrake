@@ -268,13 +268,13 @@ function renderChallenge(overlay: HTMLDivElement, stats: BudgetStats, passCount:
     const optionsContainer = root.getElementById('sb-options')!
     const result = root.getElementById('sb-result')!
 
-    stem.textContent = question.stem
+    stem.innerHTML = question.stemHtml
 
     const labels = ['A', 'B', 'C', 'D']
-    question.options.forEach((opt: string, i: number) => {
+    question.options.forEach((_: string, i: number) => {
       const btn = document.createElement('button')
       btn.className = 'option-btn'
-      btn.textContent = `${labels[i]}. ${opt}`
+      btn.innerHTML = `${labels[i]}. ${question.optionsHtml[i]}`
       btn.addEventListener('click', () => {
         const allBtns = optionsContainer.querySelectorAll('.option-btn')
         allBtns.forEach((b) => ((b as HTMLButtonElement).disabled = true))
